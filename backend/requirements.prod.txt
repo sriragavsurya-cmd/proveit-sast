@@ -1,0 +1,29 @@
+# Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.31
+pydantic==2.5.2
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.23
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+databases[postgresql]==1.0.0
+
+# HTTP Client
+httpx==0.24.1
+requests==2.33.0
+
+# YAML, JSON, TOML
+pyyaml==6.0.1
+toml==0.10.2
+
+# Utilities
+python-dotenv==1.0.0
+aiolimiter==1.2.0
+tenacity==8.2.3
+
+# Logging
+structlog==23.2.0
+python-json-logger==2.0.7
