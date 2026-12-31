@@ -1,0 +1,24 @@
+[
+  {
+    "id": "demo-proj-flask-001",
+    "name": "Northstar Customer Portal (Synthetic)",
+    "repository": "https://git.example.test/northstar/customer-portal",
+    "language": "python",
+    "framework": "Flask",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "demo-proj-api-002",
+    "name": "Meridian Billing API (Synthetic)",
+    "repository": "https://git.example.test/meridian/billing-api",
+    "language": "python",
+    "framework": "Flask",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  }
+]

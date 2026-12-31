@@ -1,0 +1,91 @@
+[
+  {
+    "id": "VER-001",
+    "alert_id": "DEMO-001",
+    "proof_id": "PROOF-001",
+    "verdict": "Proven",
+    "reason": "Synthetic demo verdict to populate terminal state UI.",
+    "confidence": 0.98,
+    "review_required": false,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-002",
+    "alert_id": "DEMO-002",
+    "proof_id": "PROOF-002",
+    "verdict": "Proven",
+    "reason": "Synthetic demo verdict to populate terminal state UI.",
+    "confidence": 0.94,
+    "review_required": false,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-003",
+    "alert_id": "DEMO-003",
+    "refutation_id": "REF-003",
+    "verdict": "Refuted",
+    "reason": "Synthetic demo verdict to illustrate a false-positive rejection.",
+    "confidence": 0.81,
+    "review_required": false,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-004",
+    "alert_id": "DEMO-004",
+    "verdict": "Unknown",
+    "reason": "Synthetic demo: evidence is insufficient or outside the supported validator scope.",
+    "confidence": 0.47,
+    "review_required": true,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-009",
+    "alert_id": "DEMO-009",
+    "proof_id": "PROOF-009",
+    "verdict": "Proven",
+    "reason": "Synthetic demo verdict to populate terminal state UI.",
+    "confidence": 0.97,
+    "review_required": false,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-010",
+    "alert_id": "DEMO-010",
+    "refutation_id": "REF-010",
+    "verdict": "Refuted",
+    "reason": "Synthetic demo verdict to illustrate a false-positive rejection.",
+    "confidence": 0.77,
+    "review_required": false,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "VER-012",
+    "alert_id": "DEMO-012",
+    "verdict": "Unknown",
+    "reason": "Synthetic demo: evidence is insufficient or outside the supported validator scope.",
+    "confidence": 0.43,
+    "review_required": true,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  }
+]

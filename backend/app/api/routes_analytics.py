@@ -1,13 +1,13 @@
 """ProveIt-SAST Analytics Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Dict, Any, Optional
 from uuid import UUID
-import structlog
 
-from app.database import database
+import structlog
 from app import schemas
-from app.auth import get_current_user, require_developer, require_security_engineer, require_auditor
+from app.auth import require_developer
+from app.database import database
+from fastapi import APIRouter, Depends, Query
 
 logger = structlog.get_logger("analytics")
 
@@ -16,16 +16,16 @@ router = APIRouter()
 
 @router.get("/summary", response_model=schemas.AnalyticsSummary)
 async def get_analytics_summary(
-    project_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """Get analytics summary for a project or all projects."""
-    conditions = []
     values = {}
-    if project_id:
-        conditions.append("project_id = :project_id")
+    where_clause = "1=1"
+
+    if project_id is not None:
+        where_clause = "project_id = :project_id"
         values["project_id"] = str(project_id)
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
 
     query = f"""
         SELECT
@@ -45,13 +45,29 @@ async def get_analytics_summary(
 
     fpr_rate = (refuted / total * 100) if total > 0 else 0.0
 
+    cwe_values = dict(values)
+    cwe_query = f"""
+        SELECT cwe, COUNT(*) as count
+        FROM alerts
+        WHERE {where_clause}
+          AND cwe IS NOT NULL
+        GROUP BY cwe
+        ORDER BY count DESC
+    """
     cwe_rows = await database.fetch_all(
-        query=f"SELECT cwe, COUNT(*) as count FROM alerts WHERE {where_clause} AND cwe IS NOT NULL GROUP BY cwe ORDER BY count DESC",
-        values=values,
+        query=cwe_query,
+        values=cwe_values,
     )
+    sev_values = dict(values)
+    sev_query = f"""
+        SELECT raw_severity, COUNT(*) as count
+        FROM alerts
+        WHERE {where_clause}
+        GROUP BY raw_severity
+    """
     sev_rows = await database.fetch_all(
-        query=f"SELECT raw_severity, COUNT(*) as count FROM alerts WHERE {where_clause} GROUP BY raw_severity",
-        values=values,
+        query=sev_query,
+        values=sev_values,
     )
 
     return schemas.AnalyticsSummary(
@@ -72,11 +88,12 @@ async def get_analytics_summary(
 
 @router.get("/calibration", response_model=schemas.CalibrationMetrics)
 async def get_calibration_metrics(
-    project_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """Get confidence calibration metrics."""
     from app.services.calibration_engine import calibration_engine
+
     metrics = calibration_engine.get_calibration_metrics()
     return schemas.CalibrationMetrics(
         expected_calibration_error=metrics["expected_calibration_error"],
@@ -87,21 +104,20 @@ async def get_calibration_metrics(
 
 @router.get("/verdicts")
 async def get_verdict_distribution(
-    project_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """Get verdict distribution."""
-    conditions = []
     values = {}
     if project_id:
-        conditions.append("project_id = :project_id")
         values["project_id"] = str(project_id)
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
+    else:
+        values["project_id"] = None
 
-    query = f"""
+    query = """
         SELECT final_state, COUNT(*) as count
         FROM verdicts
-        WHERE {where_clause}
+        WHERE (:project_id IS NULL OR project_id = :project_id)
         GROUP BY final_state
     """
     rows = await database.fetch_all(query=query, values=values)
@@ -110,21 +126,21 @@ async def get_verdict_distribution(
 
 @router.get("/cwe")
 async def get_cwe_distribution(
-    project_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """Get CWE distribution."""
-    conditions = []
     values = {}
     if project_id:
-        conditions.append("project_id = :project_id")
         values["project_id"] = str(project_id)
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
+    else:
+        values["project_id"] = None
 
-    query = f"""
+    query = """
         SELECT cwe, COUNT(*) as count
         FROM alerts
-        WHERE {where_clause} AND cwe IS NOT NULL
+        WHERE (:project_id IS NULL OR project_id = :project_id)
+          AND cwe IS NOT NULL
         GROUP BY cwe
         ORDER BY count DESC
     """

@@ -1,25 +1,30 @@
 """ProveIt-SAST Security Middleware - Rate limiting, security headers, CORS."""
 
-from fastapi import Request, HTTPException
-from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
-from typing import Callable, Dict
 import time
+from collections.abc import Callable
+
 import structlog
 from app.config import settings
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = structlog.get_logger("middleware")
 
 # In-memory rate limiter: {ip: [(timestamp, ...)]}
-_rate_limit_store: Dict[str, list] = {}
+_rate_limit_store: dict[str, list] = {}
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware using token bucket per IP."""
 
-    def __init__(self, app, requests_per_minute: int = None, burst: int = None):
+    def __init__(
+        self, app, requests_per_minute: int | None = None, burst: int | None = None
+    ):
         super().__init__(app)
-        self.requests_per_minute = requests_per_minute or settings.rate_limit_requests_per_minute
+        self.requests_per_minute = (
+            requests_per_minute or settings.rate_limit_requests_per_minute
+        )
         self.burst = burst or settings.rate_limit_burst
 
     async def dispatch(self, request: Request, call_next: Callable):
@@ -67,7 +72,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "img-src 'self' data: https:; "
             "connect-src 'self' ws: wss: http: https:;"
         )
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
 
         return response
 

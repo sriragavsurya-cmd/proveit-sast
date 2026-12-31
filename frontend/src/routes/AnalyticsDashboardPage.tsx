@@ -1,45 +1,54 @@
-import React, { useState, useEffect } from 'react'
-import { api } from '@/services/api'
-import { AnalyticsSummary } from '@/types'
-import { BarChart3, Clock, RefreshCw, TrendingUp, AlertCircle, Check } from 'lucide-react'
+import React, { useState, useEffect } from "react";
+import { api } from "@/services/api";
+import { AnalyticsSummary } from "@/types";
+import {
+  BarChart3,
+  RefreshCw,
+  TrendingUp,
+  AlertCircle,
+  Check,
+} from "lucide-react";
 
 const SEVERITY_COLORS: Record<string, string> = {
-  critical: 'text-verdict-refuted',
-  high: 'text-verdict-refuted',
-  medium: 'text-verdict-unknown',
-  low: 'text-brand',
-  info: 'text-text-muted',
-}
+  critical: "text-verdict-refuted",
+  high: "text-verdict-refuted",
+  medium: "text-verdict-unknown",
+  low: "text-brand",
+  info: "text-text-muted",
+};
 
 const VERDICT_COLORS: Record<string, string> = {
-  proven: 'bg-verdict-proven-bg text-verdict-proven border border-verdict-proven',
-  refuted: 'bg-verdict-refuted-bg text-verdict-refuted border border-verdict-refuted',
-  unknown: 'bg-verdict-unknown-bg text-verdict-unknown border border-verdict-unknown',
-}
+  proven:
+    "bg-verdict-proven-bg text-verdict-proven border border-verdict-proven",
+  refuted:
+    "bg-verdict-refuted-bg text-verdict-refuted border border-verdict-refuted",
+  unknown:
+    "bg-verdict-unknown-bg text-verdict-unknown border border-verdict-unknown",
+};
 
 export default function AnalyticsDashboard() {
-  const [summary, setSummary] = useState<AnalyticsSummary | null>(null)
-  const [calibration, setCalibration] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [calibration, setCalibration] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadData()
-  }, [])
+    loadData();
+  }, []);
 
   const loadData = async () => {
     try {
       const [summaryData, calibrationData] = await Promise.all([
         api.getAnalytics(),
         api.getCalibration(),
-      ])
-      setSummary(summaryData)
-      setCalibration(calibrationData)
+      ]);
+      setSummary(summaryData);
+      setCalibration(calibrationData);
     } catch (err) {
-      console.error('Failed to load analytics:', err)
+      console.error("Failed to load analytics:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -47,7 +56,7 @@ export default function AnalyticsDashboard() {
         <div className="loading-skeleton w-12 h-12 mb-4 rounded-full" />
         <p className="text-text-secondary">Loading analytics…</p>
       </div>
-    )
+    );
   }
 
   if (!summary) {
@@ -57,23 +66,27 @@ export default function AnalyticsDashboard() {
           <BarChart3 className="w-12 h-12 text-text-muted" />
         </div>
         <h2 className="empty-state-title">No analytics data</h2>
-        <p className="empty-state-desc">Scan a project to generate analytics.</p>
+        <p className="empty-state-desc">
+          Scan a project to generate analytics.
+        </p>
       </div>
-    )
+    );
   }
 
-  const fpr = summary.false_positive_reduction_rate
+  const fpr = summary.false_positive_reduction_rate;
   const cweList = Object.entries(summary.cwe_distribution)
     .sort(([, a], [, b]) => (b as number) - (a as number))
-    .slice(0, 5)
-  const verdictList = Object.entries(summary.verdict_distribution)
+    .slice(0, 5);
+  const verdictList = Object.entries(summary.verdict_distribution);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-text-primary">Analytics Dashboard</h1>
+          <h1 className="text-xl font-bold text-text-primary">
+            Analytics Dashboard
+          </h1>
           <p className="text-text-muted">
             False-positive reduction and triage metrics
           </p>
@@ -100,8 +113,10 @@ export default function AnalyticsDashboard() {
           icon={<Check className="w-5 h-5 text-verdict-proven" />}
           subtitle={
             summary.total_alerts > 0
-              ? Math.round((summary.proven_count / summary.total_alerts) * 100) + '% of findings'
-              : '0% of findings'
+              ? Math.round(
+                  (summary.proven_count / summary.total_alerts) * 100,
+                ) + "% of findings"
+              : "0% of findings"
           }
         />
         <MetricCard
@@ -110,13 +125,15 @@ export default function AnalyticsDashboard() {
           icon={<AlertCircle className="w-5 h-5 text-verdict-refuted" />}
           subtitle={
             summary.total_alerts > 0
-              ? Math.round((summary.refuted_count / summary.total_alerts) * 100) + '% of findings'
-              : '0% of findings'
+              ? Math.round(
+                  (summary.refuted_count / summary.total_alerts) * 100,
+                ) + "% of findings"
+              : "0% of findings"
           }
         />
         <MetricCard
           title="FP Reduction"
-          value={fpr + '%'}
+          value={fpr + "%"}
           icon={<TrendingUp className="w-5 h-5 text-verdict-proven" />}
           subtitle="vs. raw scanner output"
         />
@@ -131,24 +148,28 @@ export default function AnalyticsDashboard() {
           {cweList.map(([cwe, count]) => {
             const pct =
               summary.total_alerts > 0
-                ? Math.round((count as number / summary.total_alerts) * 100)
-                : 0
+                ? Math.round(((count as number) / summary.total_alerts) * 100)
+                : 0;
             return (
               <div key={cwe} className="flex items-center justify-between py-2">
-                <span className="text-sm font-mono text-text-secondary">{cwe}</span>
+                <span className="text-sm font-mono text-text-secondary">
+                  {cwe}
+                </span>
                 <div className="w-20 bg-surface-elev rounded-full h-2 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${
-                      cwe === 'CWE-89' || cwe === 'CWE-78'
+                      cwe === "CWE-89" || cwe === "CWE-78"
                         ? SEVERITY_COLORS.critical
                         : SEVERITY_COLORS.info
                     }`}
-                    style={{ width: pct + '%' }}
+                    style={{ width: pct + "%" }}
                   />
                 </div>
-                <span className="text-xs font-mono text-text-primary">{count}</span>
+                <span className="text-xs font-mono text-text-primary">
+                  {count}
+                </span>
               </div>
-            )
+            );
           })}
         </div>
       </div>
@@ -162,7 +183,9 @@ export default function AnalyticsDashboard() {
           </div>
           <div className="space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-text-secondary">Expected Calibration Error</span>
+              <span className="text-text-secondary">
+                Expected Calibration Error
+              </span>
               <span className="font-mono text-text-primary">
                 {(calibration?.expected_calibration_error ?? 0).toFixed(4)}
               </span>
@@ -181,24 +204,30 @@ export default function AnalyticsDashboard() {
                 <span>Confidence</span>
                 <span>Accuracy</span>
               </div>
-              {calibration?.reliability_diagram_data?.slice(0, 5).map((bin: any, i: number) => (
-                <div key={i} className="flex items-center justify-between text-xs">
-                  <span className="font-mono text-text-secondary">
-                    {Math.round(bin.avg_confidence * 100)}%
-                  </span>
-                  <span className="font-mono text-text-primary">
-                    {Math.round(bin.accuracy * 100)}%
-                  </span>
-                </div>
-              ))}
+              {calibration?.reliability_diagram_data
+                ?.slice(0, 5)
+                .map((bin: any, i: number) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="font-mono text-text-secondary">
+                      {Math.round(bin.avg_confidence * 100)}%
+                    </span>
+                    <span className="font-mono text-text-primary">
+                      {Math.round(bin.accuracy * 100)}%
+                    </span>
+                  </div>
+                ))}
               <p className="text-xs text-text-muted mt-2">
-                45° diagonal = perfect calibration. Each bin shows confidence vs actual accuracy.
+                45° diagonal = perfect calibration. Each bin shows confidence vs
+                actual accuracy.
               </p>
             </div>
             <p className="text-xs text-text-muted">
               {calibration?.calibration_available
-                ? 'Calibration based on labeled benchmark data.'
-                : 'Calibration provisional — insufficient labeled benchmark data.'}
+                ? "Calibration based on labeled benchmark data."
+                : "Calibration provisional — insufficient labeled benchmark data."}
             </p>
           </div>
         </div>
@@ -210,13 +239,17 @@ export default function AnalyticsDashboard() {
           </div>
           <div className="space-y-4">
             <div className="flex items-center justify-between py-2 border-b border-border/50">
-              <span className="text-sm text-text-secondary">Mean Time to Verdict</span>
+              <span className="text-sm text-text-secondary">
+                Mean Time to Verdict
+              </span>
               <span className="font-mono text-sm text-text-primary">
                 ${(summary.mean_time_to_verdict_seconds / 60).toFixed(1)} min
               </span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-border/50">
-              <span className="text-sm text-text-secondary">Avg Proof Cost</span>
+              <span className="text-sm text-text-secondary">
+                Avg Proof Cost
+              </span>
               <span className="font-mono text-sm text-text-primary">
                 $${summary.average_proof_cost.toFixed(4)}
               </span>
@@ -246,12 +279,15 @@ export default function AnalyticsDashboard() {
           {verdictList.map(([state, count]) => {
             const pct =
               summary.total_alerts > 0
-                ? Math.round((count as number / summary.total_alerts) * 100)
-                : 0
+                ? Math.round(((count as number) / summary.total_alerts) * 100)
+                : 0;
             return (
-              <div key={state} className="flex items-center justify-between py-2">
+              <div
+                key={state}
+                className="flex items-center justify-between py-2"
+              >
                 <div className="flex items-center gap-2">
-                  <Badge type="state" state={state} className="text-xs" />
+                  <Badge type="state" state={state} />
                   <span className="text-sm font-mono text-text-secondary">
                     {state.charAt(0).toUpperCase() + state.slice(1)}
                   </span>
@@ -259,21 +295,21 @@ export default function AnalyticsDashboard() {
                 <div className="w-24 bg-surface-elev rounded-full h-2 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${
-                      VERDICT_COLORS[state]?.split(' ').pop() || 'bg-surface'
+                      VERDICT_COLORS[state]?.split(" ").pop() || "bg-surface"
                     }`}
-                    style={{ width: pct + '%' }}
+                    style={{ width: pct + "%" }}
                   />
                 </div>
                 <span className="text-xs font-mono text-text-primary">
                   {count} ({pct}%)
                 </span>
               </div>
-            )
+            );
           })}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function MetricCard({
@@ -282,10 +318,10 @@ function MetricCard({
   icon,
   subtitle,
 }: {
-  title: string
-  value: string | number
-  icon: React.ReactNode
-  subtitle: string
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  subtitle: string;
 }) {
   return (
     <div className="evidence-card">
@@ -296,36 +332,30 @@ function MetricCard({
       <div className="text-2xl font-bold text-text-primary">{value}</div>
       <p className="text-xs text-text-muted">{subtitle}</p>
     </div>
-  )
+  );
 }
 
-function Badge({
-  type,
-  state,
-}: {
-  type?: 'cwe' | 'state'
-  state?: string
-}) {
-  if (type === 'state') {
+function Badge({ type, state }: { type?: "cwe" | "state"; state?: string }) {
+  if (type === "state") {
     return (
       <span
         className={`px-2 py-1 rounded text-[10px] font-bold tracking-tight ${
-          state === 'proven'
-            ? 'bg-verdict-proven-bg text-verdict-proven border border-verdict-proven'
-            : state === 'refuted'
-            ? 'bg-verdict-refuted-bg text-verdict-refuted border border-verdict-refuted'
-            : state === 'unknown'
-            ? 'bg-verdict-unknown-bg text-verdict-unknown border border-verdict-unknown'
-            : 'bg-surface-elev border border-border text-text-muted'
+          state === "proven"
+            ? "bg-verdict-proven-bg text-verdict-proven border border-verdict-proven"
+            : state === "refuted"
+              ? "bg-verdict-refuted-bg text-verdict-refuted border border-verdict-refuted"
+              : state === "unknown"
+                ? "bg-verdict-unknown-bg text-verdict-unknown border border-verdict-unknown"
+                : "bg-surface-elev border border-border text-text-muted"
         }`}
       >
-        {state?.charAt(0).toUpperCase() + state.slice(1)}
+        {state ? state.charAt(0).toUpperCase() + state.slice(1) : ""}
       </span>
-    )
+    );
   }
   return (
     <span className="px-2 py-1 rounded text-[10px] font-mono text-text-muted bg-surface-elev border border-border">
-      {''}
+      {""}
     </span>
-  )
+  );
 }

@@ -5,9 +5,9 @@ but WITHOUT the independent refuter/validator agent.
 This measures the impact of the refuter agent on verdict accuracy.
 """
 
+from typing import Any
+
 import structlog
-import asyncio
-from typing import Dict, Any
 
 logger = structlog.get_logger("evaluation.baseline.no_refuter")
 
@@ -18,7 +18,7 @@ class NoRefuterAblation:
     def __init__(self):
         self.name = "no_refuter_ablation"
 
-    async def run(self) -> Dict[str, Any]:
+    async def run(self) -> dict[str, Any]:
         """Run the no-refuter ablation evaluation."""
         logger.info("no_refuter_ablation_started")
 

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "HYP-001",
+    "alert_id": "DEMO-001",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "src/routes/accounts.py:88",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "SQL injection in account lookup",
+    "confidence": 0.9,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-002",
+    "alert_id": "DEMO-002",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "src/routes/profile.py:41",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Potential stored XSS in profile greeting",
+    "confidence": 0.86,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-003",
+    "alert_id": "DEMO-003",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/exporter.py:117",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Shell command construction in report export",
+    "confidence": 0.73,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-004",
+    "alert_id": "DEMO-004",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/routes/files.py:63",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Path traversal in attachment download",
+    "confidence": 0.64,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-006",
+    "alert_id": "DEMO-006",
+    "agent": "Reachability Analyst (demo)",
+    "status": "proposed",
+    "entry_point": "src/config/importer.py:52",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Unsafe YAML deserialization",
+    "confidence": 0.83,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-007",
+    "alert_id": "DEMO-007",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/integrations/client.py:16",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Credential-like constant in source",
+    "confidence": 0.91,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-008",
+    "alert_id": "DEMO-008",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/integrations/partner.py:74",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "TLS verification disabled",
+    "confidence": 0.78,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-009",
+    "alert_id": "DEMO-009",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "run.py:22",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Flask debug enabled",
+    "confidence": 0.89,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-010",
+    "alert_id": "DEMO-010",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/routes/auth.py:95",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Unvalidated redirect destination",
+    "confidence": 0.69,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "HYP-012",
+    "alert_id": "DEMO-012",
+    "agent": "Reachability Analyst (demo)",
+    "status": "assessed",
+    "entry_point": "app/routes/calc.py:58",
+    "candidate_path": [
+      "HTTP route",
+      "request-derived value",
+      "application function",
+      "sensitive operation"
+    ],
+    "sink": "Dynamic evaluation of expression",
+    "confidence": 0.6,
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  }
+]

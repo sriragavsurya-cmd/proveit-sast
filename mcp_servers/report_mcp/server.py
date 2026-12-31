@@ -1,9 +1,10 @@
 """ProveIt-SAST report-mcp - CWE/CVSS Mapping and Evidence Bundle MCP Server."""
 
-import json
-import structlog
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any
+
+import structlog
+
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.report")
@@ -24,7 +25,7 @@ def create_report_mcp() -> MCPServer:
     server = MCPServer(name="report-mcp", port=8105)
 
     # Tool: map_cwe
-    async def map_cwe_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def map_cwe_handler(params: dict[str, Any]) -> dict[str, Any]:
         cwe_id = params.get("cwe_id", "")
 
         logger.info("map_cwe", cwe_id=cwe_id)
@@ -58,7 +59,7 @@ def create_report_mcp() -> MCPServer:
     )
 
     # Tool: score_cvss
-    async def score_cvss_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def score_cvss_handler(params: dict[str, Any]) -> dict[str, Any]:
         impact_vector = params.get("impact_vector", {})
 
         logger.info("score_cvss", impact_vector=impact_vector)
@@ -111,7 +112,7 @@ def create_report_mcp() -> MCPServer:
     )
 
     # Tool: assemble_evidence_bundle
-    async def assemble_evidence_bundle_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def assemble_evidence_bundle_handler(params: dict[str, Any]) -> dict[str, Any]:
         alert_id = params.get("alert_id")
 
         logger.info("assemble_evidence_bundle", alert_id=alert_id)

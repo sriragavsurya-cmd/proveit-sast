@@ -1,0 +1,195 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep",
+          "version": "1.43.0",
+          "rules": [
+            {"id": "python.sql.injection", "name": "SQL Injection", "full_description": {"text": "SQL injection via string concatenation"}},
+            {"id": "python.xss.reflected", "name": "Reflected XSS", "full_description": {"text": "Reflected cross-site scripting"}},
+            {"id": "python.cmd.injection", "name": "OS Command Injection", "full_description": {"text": "OS command injection via subprocess"}},
+            {"id": "python.path.traversal", "name": "Path Traversal", "full_description": {"text": "Arbitrary file read via path traversal"}},
+            {"id": "python.hardcoded.secret", "name": "Hardcoded Secret", "full_description": {"text": "Hardcoded credentials in source"}},
+            {"id": "python.xss.stored", "name": "Stored XSS", "full_description": {"text": "Stored cross-site scripting"}},
+            {"id": "python.idor", "name": "Insecure Direct Object Reference", "full_description": {"text": "IDOR - missing ownership check"}},
+            {"id": "python.rce.eval", "name": "Code Injection via eval", "full_description": {"text": "Code injection via eval() on user input"}},
+            {"id": "python.deserialization.pickle", "name": "Insecure Deserialization", "full_description": {"text": "Pickle deserialization of untrusted data"}},
+            {"id": "python.log.injection", "name": "Log Injection", "full_description": {"text": "Log injection via user-controlled value"}}
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "python.sql.injection",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {"text": "SQL injection via string concatenation in query building"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/routes.py"},
+                "region": {"startLine": 42, "endLine": 45, "startColumn": 1, "endColumn": 40}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.xss.reflected",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {"text": "Reflected XSS in search results page"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/templates/search.html"},
+                "region": {"startLine": 15, "endLine": 18, "startColumn": 1, "endColumn": 35}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.cmd.injection",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {"text": "OS command injection via subprocess with shell=True"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/utils.py"},
+                "region": {"startLine": 88, "endLine": 91, "startColumn": 1, "endColumn": 45}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.sql.injection",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {"text": "SQL injection in order lookup via f-string query"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/models/order.py"},
+                "region": {"startLine": 120, "endLine": 125, "startColumn": 1, "endColumn": 50}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.path.traversal",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {"text": "Arbitrary file read via path traversal in download endpoint"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/controllers/download.py"},
+                "region": {"startLine": 67, "endLine": 70, "startColumn": 1, "endColumn": 40}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.hardcoded.secret",
+          "ruleIndex": 4,
+          "level": "note",
+          "message": {"text": "Hardcoded API key in source code"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/config/settings.py"},
+                "region": {"startLine": 33, "endLine": 33, "startColumn": 1, "endColumn": 30}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.xss.stored",
+          "ruleIndex": 5,
+          "level": "warning",
+          "message": {"text": "Stored XSS in comment display"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/comments/view.py"},
+                "region": {"startLine": 200, "endLine": 205, "startColumn": 1, "endColumn": 45}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.sql.injection",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {"text": "SQL injection in comment moderation query"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/comments/moderate.py"},
+                "region": {"startLine": 145, "endLine": 148, "startColumn": 1, "endColumn": 40}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.idor",
+          "ruleIndex": 6,
+          "level": "warning",
+          "message": {"text": "IDOR: document access without ownership check"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/api/document.py"},
+                "region": {"startLine": 78, "endLine": 81, "startColumn": 1, "endColumn": 35}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.rce.eval",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {"text": "Code injection via eval() on user input"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/services/expression.py"},
+                "region": {"startLine": 12, "endLine": 15, "startColumn": 1, "endColumn": 30}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.deserialization.pickle",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {"text": "Insecure deserialization via pickle.loads"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/services/cache.py"},
+                "region": {"startLine": 55, "endLine": 58, "startColumn": 1, "endColumn": 35}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python.log.injection",
+          "ruleIndex": 9,
+          "level": "note",
+          "message": {"text": "Log injection via user-controlled header value"},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "/app/middleware/logging.py"},
+                "region": {"startLine": 31, "endLine": 34, "startColumn": 1, "endColumn": 30}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

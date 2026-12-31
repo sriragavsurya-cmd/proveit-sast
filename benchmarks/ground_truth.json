@@ -1,0 +1,125 @@
+{
+  "benchmark_id": "bench-2026-001",
+  "description": "Ground truth labels for precision/recall evaluation",
+  "total_samples": 12,
+  "generated_at": "2026-12-29T00:00:00Z",
+  "samples": [
+    {
+      "alert_id": "alert-001",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-002",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-79",
+      "severity": "medium",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-003",
+      "predicted_verdict": "refuted",
+      "actual_verdict": "refuted",
+      "cwe": "CWE-78",
+      "severity": "critical",
+      "is_true_positive": false,
+      "is_false_positive": true
+    },
+    {
+      "alert_id": "alert-004",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-005",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-006",
+      "predicted_verdict": "unknown",
+      "actual_verdict": "unknown",
+      "cwe": "CWE-798",
+      "severity": "low",
+      "is_true_positive": false,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-007",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-79",
+      "severity": "medium",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-008",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-89",
+      "severity": "high",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-009",
+      "predicted_verdict": "refuted",
+      "actual_verdict": "refuted",
+      "cwe": "CWE-639",
+      "severity": "medium",
+      "is_true_positive": false,
+      "is_false_positive": true
+    },
+    {
+      "alert_id": "alert-010",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-94",
+      "severity": "critical",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-011",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "cwe": "CWE-502",
+      "severity": "high",
+      "is_true_positive": true,
+      "is_false_positive": false
+    },
+    {
+      "alert_id": "alert-012",
+      "predicted_verdict": "refuted",
+      "actual_verdict": "refuted",
+      "cwe": "CWE-117",
+      "severity": "info",
+      "is_true_positive": false,
+      "is_false_positive": true
+    }
+  ],
+  "summary": {
+    "true_positives": 8,
+    "false_positives": 3,
+    "true_negatives": 0,
+    "false_negatives": 0,
+    "precision": 0.727,
+    "recall": 1.0,
+    "f1_score": 0.842
+  }
+}

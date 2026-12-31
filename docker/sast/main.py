@@ -1,12 +1,13 @@
 """ProveIt-SAST sast-mcp - Static Analysis and Reachability MCP Server."""
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "backend")))
 
-import json
+from typing import Any
+
 import structlog
-from typing import Dict, Any, List, Optional
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.sast")
@@ -17,7 +18,7 @@ def create_sast_mcp() -> MCPServer:
     server = MCPServer(name="sast-mcp", port=8101)
 
     # Tool: run_scan
-    async def run_scan_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def run_scan_handler(params: dict[str, Any]) -> dict[str, Any]:
         project_id = params.get("project_id")
         commit_sha = params.get("commit_sha")
         engine = params.get("engine", "semgrep")
@@ -54,7 +55,7 @@ def create_sast_mcp() -> MCPServer:
     )
 
     # Tool: get_alerts
-    async def get_alerts_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def get_alerts_handler(params: dict[str, Any]) -> dict[str, Any]:
         scan_run_id = params.get("scan_run_id")
 
         logger.info("get_alerts", scan_run_id=scan_run_id)
@@ -81,7 +82,7 @@ def create_sast_mcp() -> MCPServer:
     )
 
     # Tool: build_callgraph
-    async def build_callgraph_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def build_callgraph_handler(params: dict[str, Any]) -> dict[str, Any]:
         project_id = params.get("project_id")
         commit_sha = params.get("commit_sha")
         language = params.get("language", "python")
@@ -117,7 +118,7 @@ def create_sast_mcp() -> MCPServer:
     )
 
     # Tool: query_reachability
-    async def query_reachability_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def query_reachability_handler(params: dict[str, Any]) -> dict[str, Any]:
         callgraph_ref = params.get("callgraph_ref")
         sink_file = params.get("sink_file")
         sink_line = params.get("sink_line")

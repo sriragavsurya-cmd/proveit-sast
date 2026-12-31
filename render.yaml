@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: proveit-sast-api
+    env: python
+    region: oregon
+    branch: main
+    buildCommand: "pip install --no-cache-dir -r backend/requirements.prod.txt"
+    startCommand: "cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromService:
+          type: postgres
+          name: proveit-sast-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://proveit-sast-frontend.vercel.app,http://localhost:3000
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_FORMAT
+        value: json
+      - key: ENABLE_CALIBRATION
+        value: false
+      - key: NVIDIA_API_KEY
+        sync: false
+
+databases:
+  - name: proveit-sast-db
+    plan: free
+    region: oregon

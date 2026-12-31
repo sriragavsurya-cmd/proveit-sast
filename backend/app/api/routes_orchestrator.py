@@ -1,14 +1,15 @@
 """ProveIt-SAST Orchestrator Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from typing import List, Optional, Dict, Any
+from typing import Any
 from uuid import UUID
-import structlog
 
-from app.database import database
+import structlog
 from app import schemas
 from app.auth import get_current_user, require_security_engineer
+from app.database import database
 from app.services.workflow import workflow
+from fastapi import APIRouter, Depends, HTTPException, status
 
 logger = structlog.get_logger("orchestrator")
 
@@ -23,9 +24,13 @@ async def process_alert(
     """Trigger orchestration processing for an alert."""
     # Get current alert state
     query = "SELECT current_state FROM alerts WHERE id = :alert_id"
-    row = await database.fetch_one(query=query, values={"alert_id": str(request.alert_id)})
+    row = await database.fetch_one(
+        query=query, values={"alert_id": str(request.alert_id)}
+    )
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found"
+        )
 
     previous_state = schemas.AlertState(row["current_state"])
 
@@ -72,7 +77,7 @@ async def process_alert(
 
 @router.post("/workflow/process-alert")
 async def process_alert_full_workflow(
-    request: Dict[str, Any],
+    request: dict[str, Any],
     current_user: schemas.TokenData = Depends(require_security_engineer),
 ):
     """Run the complete end-to-end workflow for an alert."""
@@ -91,7 +96,7 @@ async def process_alert_full_workflow(
 
 @router.post("/workflow/replay-proof")
 async def replay_proof(
-    request: Dict[str, Any],
+    request: dict[str, Any],
     current_user: schemas.TokenData = Depends(require_security_engineer),
 ):
     """Replay a proof against the current build to check remediation."""
@@ -112,17 +117,25 @@ async def get_alert_state(
     query = "SELECT current_state, previous_state FROM alerts WHERE id = :alert_id"
     row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
-    return {"alert_id": str(alert_id), "current_state": row["current_state"], "previous_state": row["previous_state"]}
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found"
+        )
+    return {
+        "alert_id": str(alert_id),
+        "current_state": row["current_state"],
+        "previous_state": row["previous_state"],
+    }
 
 
 @router.get("/transitions")
 async def list_valid_transitions():
     """List all valid state transitions."""
     from app.services.workflow import STATE_TRANSITIONS, VALID_STATES
+
     return {
         "valid_states": list(VALID_STATES),
         "transitions": [
-            {"from": k[0], "action": k[1], "to": v} for k, v in STATE_TRANSITIONS.items()
+            {"from": k[0], "action": k[1], "to": v}
+            for k, v in STATE_TRANSITIONS.items()
         ],
     }

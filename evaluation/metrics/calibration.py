@@ -4,10 +4,9 @@ Implements reliability diagrams, Expected Calibration Error (ECE), Brier score,
 and temperature scaling for calibrating agent confidence.
 """
 
+from typing import Any
+
 import structlog
-import json
-import math
-from typing import Dict, Any, List, Optional
 
 logger = structlog.get_logger("evaluation.calibration")
 
@@ -16,7 +15,7 @@ class CalibrationMetrics:
     """Confidence calibration metrics for agent verdicts."""
 
     def __init__(self):
-        self.samples: List[Dict[str, Any]] = []
+        self.samples: list[dict[str, Any]] = []
 
     def add_sample(
         self,
@@ -69,7 +68,7 @@ class CalibrationMetrics:
 
         return sum((c - a) ** 2 for c, a in zip(confidences, accuracies)) / len(confidences)
 
-    def compute_reliability_diagram(self, n_bins: int = 10) -> List[Dict[str, Any]]:
+    def compute_reliability_diagram(self, n_bins: int = 10) -> list[dict[str, Any]]:
         """Compute reliability diagram data."""
         if not self.samples:
             return []
@@ -105,7 +104,7 @@ class CalibrationMetrics:
 
         return diagram
 
-    def compute(self) -> Dict[str, Any]:
+    def compute(self) -> dict[str, Any]:
         """Compute all calibration metrics."""
         ece = self.compute_ece()
         brier = self.compute_brier_score()

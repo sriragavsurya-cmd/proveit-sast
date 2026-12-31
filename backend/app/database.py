@@ -6,10 +6,11 @@ ON TOP of that schema, not an independent source of it. They must stay in
 sync with supabase/migrations/ manually.
 """
 
+import logging
+
+from app.config import settings
 from databases import Database
 from sqlalchemy import create_engine
-from app.config import settings
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,9 @@ def get_async_engine():
     """Get or create the async SQLAlchemy engine."""
     global _async_engine
     if _async_engine is None:
-        from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+        from sqlalchemy.ext.asyncio import (
+            create_async_engine,
+        )
         _async_engine = create_async_engine(
             settings.database_url.replace("postgresql://", "postgresql+asyncpg://"),
             echo=settings.app_debug,
@@ -105,7 +108,6 @@ async def create_tables() -> None:
     """Create all database tables."""
     from app.models.database import Base
     engine = get_async_engine()
-    from sqlalchemy.ext.asyncio import create_async_engine
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         logger.info("Database tables created")

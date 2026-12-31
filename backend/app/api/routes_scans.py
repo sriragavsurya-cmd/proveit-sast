@@ -1,17 +1,32 @@
 """ProveIt-SAST Scan Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query/File in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query, BackgroundTasks, UploadFile, File
-from typing import List, Optional
-from uuid import UUID
-import structlog
-import json
-import tempfile
 import os
+import tempfile
+from uuid import UUID
 
-from app.database import database
+import structlog
 from app import schemas
-from app.auth import get_current_user, require_security_engineer, require_developer, require_auditor
-from app.services.ingestion_service import IngestionPipeline, SemgrepIntegration, CodeQLIntegration
+from app.auth import (
+    require_developer,
+    require_security_engineer,
+)
+from app.database import database
+from app.services.ingestion_service import (
+    CodeQLIntegration,
+    IngestionPipeline,
+    SemgrepIntegration,
+)
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 
 logger = structlog.get_logger("scans")
 
@@ -21,7 +36,9 @@ router = APIRouter()
 ingestion_pipeline = IngestionPipeline(db_connection=database)
 
 
-@router.post("/", response_model=schemas.ScanRunResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=schemas.ScanRunResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_scan(
     scan: schemas.ScanRunCreate,
     background_tasks: BackgroundTasks,
@@ -41,7 +58,10 @@ async def create_scan(
     }
     row = await database.fetch_one(query=query, values=values)
     if not row:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create scan run")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create scan run",
+        )
     return dict(row)
 
 
@@ -49,8 +69,10 @@ async def create_scan(
 async def ingest_sarif(
     project_id: UUID,
     commit_sha: str,
-    engines: Optional[str] = Query("semgrep", description="Comma-separated engines: semgrep,codeql"),
-    sarif_file: Optional[UploadFile] = File(None),
+    engines: str | None = Query(
+        "semgrep", description="Comma-separated engines: semgrep,codeql"
+    ),
+    sarif_file: UploadFile | None = File(None),
     current_user: schemas.TokenData = Depends(require_security_engineer),
 ):
     """Run the full ingestion pipeline: scan, parse, normalize, deduplicate, persist."""
@@ -69,7 +91,7 @@ async def ingest_sarif(
         tmp_dir = tempfile.mkdtemp()
         sarif_path = os.path.join(tmp_dir, sarif_file.filename)
         content = await sarif_file.read()
-        with open(sarif_path, "wb") as f:
+        with open(sarif_path, "wb") as f:  # noqa: ASYNC230
             f.write(content)
 
     try:
@@ -88,9 +110,11 @@ async def ingest_sarif(
             "total_alerts": result["total_alerts"],
             "alerts": result["alerts"],
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — ingestion failures return 500
         logger.error("ingestion_failed", error=str(e))
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
     finally:
         if sarif_path and os.path.exists(sarif_path):
             os.unlink(sarif_path)
@@ -100,14 +124,17 @@ async def ingest_sarif(
 async def run_semgrep(
     project_id: UUID,
     commit_sha: str,
-    project_path: Optional[str] = Query(None, description="Path to project source code"),
+    project_path: str | None = Query(None, description="Path to project source code"),
     current_user: schemas.TokenData = Depends(require_security_engineer),
 ):
     """Run Semgrep scan specifically."""
     semgrep = SemgrepIntegration()
     result = await semgrep.scan(project_path or ".", commit_sha)
     if not result.get("success"):
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=result.get("error"))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=result.get("error"),
+        )
     return result
 
 
@@ -115,7 +142,7 @@ async def run_semgrep(
 async def run_codeql(
     project_id: UUID,
     commit_sha: str,
-    project_path: Optional[str] = Query(None, description="Path to project source code"),
+    project_path: str | None = Query(None, description="Path to project source code"),
     language: str = Query("python", description="Programming language"),
     current_user: schemas.TokenData = Depends(require_security_engineer),
 ):
@@ -123,29 +150,37 @@ async def run_codeql(
     codeql = CodeQLIntegration()
     result = await codeql.scan(project_path or ".", commit_sha, language=language)
     if not result.get("success"):
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=result.get("error"))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=result.get("error"),
+        )
     return result
 
 
-@router.get("/", response_model=List[schemas.ScanRunResponse])
+@router.get("/", response_model=list[schemas.ScanRunResponse])
 async def list_scans(
-    project_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """List scan runs."""
-    query = """
+    conditions = []
+    values = {"skip": skip, "limit": limit}
+
+    if project_id is not None:
+        conditions.append("project_id = :project_id")
+        values["project_id"] = str(project_id)
+
+    where_clause = " AND ".join(conditions) if conditions else "1=1"
+    query = f"""
         SELECT id, project_id, commit_sha, engine, started_at, completed_at, status, sarif_path, alert_count, created_at, updated_at
         FROM scan_runs
-        WHERE (:project_id IS NULL OR project_id = :project_id)
+        WHERE {where_clause}
         ORDER BY started_at DESC
         LIMIT :limit OFFSET :skip
     """
-    rows = await database.fetch_all(
-        query=query,
-        values={"project_id": str(project_id) if project_id else None, "skip": skip, "limit": limit},
-    )
+    rows = await database.fetch_all(query=query, values=values)
     return [dict(row) for row in rows]
 
 
@@ -161,7 +196,9 @@ async def get_scan(
     """
     row = await database.fetch_one(query=query, values={"scan_id": str(scan_id)})
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found"
+        )
     return dict(row)
 
 
@@ -184,5 +221,7 @@ async def update_scan_status(
         values={"scan_id": str(scan_id), "status": status_update},
     )
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found"
+        )
     return {"success": True}

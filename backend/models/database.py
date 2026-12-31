@@ -1,15 +1,25 @@
 """ProveIt-SAST Database Models - SQLAlchemy ORM definitions."""
 
-from datetime import datetime
-from typing import Optional, List, Dict, Any
-from uuid import UUID, uuid4
-from sqlalchemy import (
-    Column, String, Integer, DateTime, ForeignKey, Text, JSON, Boolean,
-    Enum, Index, UniqueConstraint, CheckConstraint, func
-)
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
-from sqlalchemy.orm import relationship, declarative_base
 import enum
+from uuid import uuid4
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
 

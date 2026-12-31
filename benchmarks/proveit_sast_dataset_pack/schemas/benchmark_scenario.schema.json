@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProveIt synthetic benchmark scenario",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "cwe",
+    "kind",
+    "source_path",
+    "remediated_path",
+    "expected_semgrep_detection",
+    "data_source",
+    "is_synthetic",
+    "is_evaluation_input",
+    "is_execution_result",
+    "scanner_execution_status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "cwe": {
+      "type": "string"
+    },
+    "owasp": {
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "positive_vulnerable",
+        "negative_control"
+      ]
+    },
+    "reachability_scope": {
+      "type": "string"
+    },
+    "reachability_note": {
+      "type": "string"
+    },
+    "source_path": {
+      "type": "string"
+    },
+    "remediated_path": {
+      "type": "string"
+    },
+    "expected_semgrep_detection": {
+      "type": "boolean"
+    },
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data_source": {
+      "const": "synthetic_ground_truth"
+    },
+    "is_synthetic": {
+      "const": true
+    },
+    "is_evaluation_input": {
+      "const": true
+    },
+    "is_execution_result": {
+      "const": false
+    },
+    "scanner_execution_status": {
+      "const": "not_executed_by_dataset_generator"
+    }
+  },
+  "additionalProperties": true
+}

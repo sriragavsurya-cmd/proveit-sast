@@ -3,8 +3,9 @@
 Tracks token consumption, compute time, and cost per verdict.
 """
 
+from typing import Any
+
 import structlog
-from typing import Dict, Any, List
 
 logger = structlog.get_logger("evaluation.cost_tracking")
 
@@ -13,7 +14,7 @@ class CostTrackingMetrics:
     """Cost and resource tracking for agent-based verification."""
 
     def __init__(self):
-        self.samples: List[Dict[str, Any]] = []
+        self.samples: list[dict[str, Any]] = []
 
     def add_sample(
         self,
@@ -32,7 +33,7 @@ class CostTrackingMetrics:
             "cost_usd": cost_usd,
         })
 
-    def compute(self) -> Dict[str, Any]:
+    def compute(self) -> dict[str, Any]:
         """Compute aggregate cost metrics."""
         if not self.samples:
             return {

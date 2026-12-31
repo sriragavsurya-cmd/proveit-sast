@@ -1,0 +1,141 @@
+rules:
+  - id: proveit.synthetic.python.sql-string-concat
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: possible SQL injection through string-built query."
+    metadata:
+      cwe: "CWE-89"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    mode: taint
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+    pattern-sinks:
+      - pattern: $CURSOR.execute($QUERY)
+
+  - id: proveit.synthetic.python.trusted-markup
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: untrusted value may be marked as trusted HTML."
+    metadata:
+      cwe: "CWE-79"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: Markup(...)
+
+  - id: proveit.synthetic.python.subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: subprocess is invoked with shell=True. Review command construction."
+    metadata:
+      cwe: "CWE-78"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: proveit.synthetic.python.path-join-open
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: a path joined with an input may reach open() without a visible containment check."
+    metadata:
+      cwe: "CWE-22"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: open(os.path.join(..., $PATH), ...)
+
+  - id: proveit.synthetic.python.requests-user-url
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: review requests.get() when its URL may be user-controlled."
+    metadata:
+      cwe: "CWE-918"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: requests.get($URL, ...)
+
+  - id: proveit.synthetic.python.pickle-loads
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: pickle.loads() is unsafe for untrusted serialized data."
+    metadata:
+      cwe: "CWE-502"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: pickle.loads(...)
+
+  - id: proveit.synthetic.python.yaml-unsafe-loader
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: use yaml.safe_load() for untrusted YAML."
+    metadata:
+      cwe: "CWE-502"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: yaml.load(..., Loader=yaml.Loader)
+
+  - id: proveit.synthetic.python.hardcoded-token
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: hard-coded credential-like value. This fixture uses a dummy token only."
+    metadata:
+      cwe: "CWE-798"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern-regex: |
+      (?i)(TOKEN|SECRET|PASSWORD)\s*=\s*["'][^"']{8,}["']
+
+  - id: proveit.synthetic.python.md5
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: MD5 is not suitable for password hashing."
+    metadata:
+      cwe: "CWE-327"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: hashlib.md5(...)
+
+  - id: proveit.synthetic.python.tls-verify-false
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: TLS certificate verification is disabled."
+    metadata:
+      cwe: "CWE-295"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: requests.get(..., verify=False, ...)
+
+  - id: proveit.synthetic.python.flask-debug
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: Flask debug mode is enabled in the application entrypoint."
+    metadata:
+      cwe: "CWE-489"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: $APP.run(..., debug=True, ...)
+
+  - id: proveit.synthetic.python.open-redirect
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: review redirect destinations taken directly from request input."
+    metadata:
+      cwe: "CWE-601"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: redirect(request.args.get(...))
+
+  - id: proveit.synthetic.python.eval-request-input
+    languages: [python]
+    severity: ERROR
+    message: "Synthetic benchmark: eval() is called on request-controlled input."
+    metadata:
+      cwe: "CWE-95"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: eval(request.args.get(...))
+
+  - id: proveit.synthetic.python.tempfile-mktemp
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: tempfile.mktemp() can introduce race conditions."
+    metadata:
+      cwe: "CWE-377"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: tempfile.mktemp(...)
+
+  - id: proveit.synthetic.python.chmod-world-writable
+    languages: [python]
+    severity: WARNING
+    message: "Synthetic benchmark: artifact permissions are world-writable."
+    metadata:
+      cwe: "CWE-732"
+      dataset: "proveit-sast-synthetic-ground-truth-v1"
+    pattern: os.chmod($PATH, 0o777)

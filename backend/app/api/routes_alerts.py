@@ -1,24 +1,28 @@
 """ProveIt-SAST Alert Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Optional
+import json
 from uuid import UUID
-import structlog
 
-from app.database import database
+import structlog
 from app import schemas
-from app.auth import get_current_user, require_security_engineer, require_developer, require_auditor
+from app.auth import (
+    require_developer,
+    require_security_engineer,
+)
+from app.database import database
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 logger = structlog.get_logger("alerts")
 
 router = APIRouter()
 
 
-@router.get("/", response_model=List[schemas.AlertResponse])
+@router.get("/", response_model=list[schemas.AlertResponse])
 async def list_alerts(
-    project_id: Optional[UUID] = Query(None),
-    state: Optional[schemas.AlertState] = Query(None),
-    cwe: Optional[str] = Query(None),
+    project_id: UUID | None = Query(None),
+    state: schemas.AlertState | None = Query(None),
+    cwe: str | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     current_user: schemas.TokenData = Depends(require_developer),
@@ -26,15 +30,17 @@ async def list_alerts(
     """List alerts with optional filtering."""
     conditions = []
     values = {"skip": skip, "limit": limit}
-    if project_id:
+
+    if project_id is not None:
         conditions.append("project_id = :project_id")
         values["project_id"] = str(project_id)
-    if state:
+    if state is not None:
         conditions.append("current_state = :state")
-        values["state"] = state
-    if cwe:
+        values["state"] = state.value if hasattr(state, "value") else str(state)
+    if cwe is not None:
         conditions.append("cwe = :cwe")
         values["cwe"] = cwe
+
     where_clause = " AND ".join(conditions) if conditions else "1=1"
     query = f"""
         SELECT id, scan_run_id, project_id, rule_id, cwe, file, line_start, line_end, raw_severity,
@@ -46,7 +52,18 @@ async def list_alerts(
         LIMIT :limit OFFSET :skip
     """
     rows = await database.fetch_all(query=query, values=values)
-    return [dict(row) for row in rows]
+    result = []
+    for row in rows:
+        d = dict(row)
+        for field in ("data_flow_steps", "error_info"):
+            val = d.get(field)
+            if isinstance(val, str):
+                try:
+                    d[field] = json.loads(val)
+                except Exception:  # noqa: BLE001 — JSON parse failures fall back to None
+                    d[field] = None
+        result.append(d)
+    return result
 
 
 @router.get("/{alert_id}", response_model=schemas.AlertResponse)
@@ -63,8 +80,14 @@ async def get_alert(
     """
     row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
-    return dict(row)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found"
+        )
+    d = dict(row)
+    for field in ("data_flow_steps", "error_info"):
+        if isinstance(d.get(field), str):
+            d[field] = json.loads(d[field])
+    return d
 
 
 @router.put("/{alert_id}", response_model=schemas.AlertResponse)
@@ -76,16 +99,27 @@ async def update_alert(
     """Update an alert's state."""
     update_fields = []
     values = {"alert_id": str(alert_id)}
+    allowed_fields = {
+        "current_state",
+        "previous_state",
+        "assigned_agent",
+        "processing_budget",
+        "error_info",
+        "final_verdict_id",
+        "processing_timestamp",
+    }
     for field, value in alert_update.model_dump(exclude_unset=True).items():
-        if value is not None:
+        if value is not None and field in allowed_fields:
             update_fields.append(f"{field} = :{field}")
             values[field] = value
     if not update_fields:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update"
+        )
     update_fields.append("updated_at = now()")
     query = f"""
         UPDATE alerts
-        SET {', '.join(update_fields)}
+        SET {", ".join(update_fields)}
         WHERE id = :alert_id
         RETURNING id, scan_run_id, project_id, rule_id, cwe, file, line_start, line_end, raw_severity,
                message, data_flow_steps, dedup_group_id, current_state, previous_state, assigned_agent,
@@ -93,7 +127,9 @@ async def update_alert(
     """
     row = await database.fetch_one(query=query, values=values)
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found"
+        )
     return dict(row)
 
 

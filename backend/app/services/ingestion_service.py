@@ -1,12 +1,13 @@
 """ProveIt-SAST Ingestion Service - SARIF parsing and normalization."""
 
-import json
-import structlog
 import hashlib
-from typing import Dict, Any, List, Optional
-from datetime import datetime
-from pathlib import Path
+import json
+import os
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
+
+import structlog
 
 logger = structlog.get_logger("ingestion")
 
@@ -15,7 +16,9 @@ class SARIFParser:
     """Parse SARIF output from Semgrep and CodeQL."""
 
     @staticmethod
-    def parse_sarif(sarif_data: Dict[str, Any], scan_run_id: str) -> List[Dict[str, Any]]:
+    def parse_sarif(
+        sarif_data: dict[str, Any], scan_run_id: str
+    ) -> list[dict[str, Any]]:
         """Parse a SARIF object into normalized alerts."""
         alerts = []
         runs = sarif_data.get("runs", [])
@@ -33,14 +36,16 @@ class SARIFParser:
         return alerts
 
     @staticmethod
-    def parse_sarif_file(file_path: str, scan_run_id: str) -> List[Dict[str, Any]]:
+    def parse_sarif_file(file_path: str, scan_run_id: str) -> list[dict[str, Any]]:
         """Parse a SARIF file from disk."""
         with open(file_path, "r", encoding="utf-8") as f:
             sarif_data = json.load(f)
         return SARIFParser.parse_sarif(sarif_data, scan_run_id)
 
     @staticmethod
-    def _normalize_result(result: Dict[str, Any], engine: str, scan_run_id: str) -> Optional[Dict[str, Any]]:
+    def _normalize_result(
+        result: dict[str, Any], engine: str, scan_run_id: str
+    ) -> dict[str, Any] | None:
         """Normalize a single SARIF result."""
         rule_id = result.get("ruleId", "unknown")
         message = result.get("message", {}).get("text", "")
@@ -56,7 +61,9 @@ class SARIFParser:
 
         if locations:
             physical_location = locations[0].get("physicalLocation", {})
-            file_path = physical_location.get("artifactLocation", {}).get("uri", "unknown")
+            file_path = physical_location.get("artifactLocation", {}).get(
+                "uri", "unknown"
+            )
             region = physical_location.get("region", {})
             line_start = region.get("startLine", 0)
             line_end = region.get("endLine", line_start)
@@ -86,7 +93,7 @@ class SARIFParser:
         }
 
     @staticmethod
-    def _extract_cwe(result: Dict[str, Any]) -> Optional[str]:
+    def _extract_cwe(result: dict[str, Any]) -> str | None:
         """Extract CWE identifier from a SARIF result."""
         properties = result.get("properties", {})
         tags = properties.get("tags", [])
@@ -108,7 +115,7 @@ class SARIFParser:
         return None
 
     @staticmethod
-    def _normalize_severity(result: Dict[str, Any]) -> str:
+    def _normalize_severity(result: dict[str, Any]) -> str:
         """Normalize severity from SARIF result."""
         level = result.get("level", "warning").lower()
         severity_map = {
@@ -120,7 +127,7 @@ class SARIFParser:
         return severity_map.get(level, "medium")
 
     @staticmethod
-    def _extract_data_flow(result: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def _extract_data_flow(result: dict[str, Any]) -> list[dict[str, Any]]:
         """Extract data flow steps from SARIF result."""
         flows = result.get("flows", [])
         steps = []
@@ -138,7 +145,7 @@ class DeduplicationEngine:
     """Deduplicate near-identical alerts."""
 
     @staticmethod
-    def deduplicate(alerts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def deduplicate(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Group near-duplicate alerts and merge them."""
         groups = {}
 
@@ -158,16 +165,18 @@ class DeduplicationEngine:
         return merged
 
     @staticmethod
-    def _merge_group(alerts: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _merge_group(alerts: list[dict[str, Any]]) -> dict[str, Any]:
         """Merge a group of duplicate alerts into one."""
         primary = alerts[0]
         merged = dict(primary)
         merged["merged_from"] = [a.get("rule_id") for a in alerts]
         merged["merge_count"] = len(alerts)
-        merged["merged_at"] = datetime.utcnow().isoformat()
+        merged["merged_at"] = datetime.now(UTC).isoformat()
         severity_order = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
         for alert in alerts[1:]:
-            if severity_order.get(alert.get("raw_severity", "info"), 0) > severity_order.get(merged.get("raw_severity", "info"), 0):
+            if severity_order.get(
+                alert.get("raw_severity", "info"), 0
+            ) > severity_order.get(merged.get("raw_severity", "info"), 0):
                 merged["raw_severity"] = alert.get("raw_severity")
         return merged
 
@@ -179,17 +188,34 @@ class SemgrepIntegration:
         self.rules = rules
         self.timeout = timeout
 
-    async def scan(self, project_path: str, commit_sha: str) -> Dict[str, Any]:
+    async def scan(self, project_path: str, commit_sha: str) -> dict[str, Any]:
         """Run Semgrep scan on a project path and return SARIF results."""
         import subprocess
+
         try:
-            cmd = ["semgrep", "--config", self.rules, "--json", "--timeout", str(self.timeout), project_path]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout + 60)
+            cmd = [
+                "semgrep",
+                "--config",
+                self.rules,
+                "--json",
+                "--timeout",
+                str(self.timeout),
+                project_path,
+            ]
+            result = subprocess.run(  # noqa: ASYNC221 — subprocess needed for external scan tool
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout + 60,
+                check=False,
+            )
             if result.returncode == 0:
                 try:
-                    sarif_data = json.loads(result.stdout)
+                    semgrep_data = json.loads(result.stdout)
                 except json.JSONDecodeError:
-                    sarif_data = {"runs": []}
+                    semgrep_data = {"results": []}
+                # Convert Semgrep native JSON to SARIF-compatible format
+                sarif_data = self._semgrep_to_sarif(semgrep_data.get("results", []))
                 return {
                     "success": True,
                     "sarif": sarif_data,
@@ -200,7 +226,8 @@ class SemgrepIntegration:
             else:
                 return {
                     "success": False,
-                    "error": result.stderr or f"Semgrep exited with code {result.returncode}",
+                    "error": result.stderr
+                    or f"Semgrep exited with code {result.returncode}",
                     "engine": "semgrep",
                     "commit_sha": commit_sha,
                 }
@@ -218,13 +245,96 @@ class SemgrepIntegration:
                 "engine": "semgrep",
                 "commit_sha": commit_sha,
             }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — semgrep scan failures return error dict
             return {
                 "success": False,
                 "error": str(e),
                 "engine": "semgrep",
                 "commit_sha": commit_sha,
             }
+
+    @staticmethod
+    def _semgrep_to_sarif(semgrep_results: list[dict[str, Any]]) -> dict[str, Any]:
+        """Convert Semgrep native JSON output to SARIF-compatible format.
+
+        Semgrep JSON fields:
+          - check_id → ruleId
+          - path → locations[0].physicalLocation.artifactLocation.uri
+          - start.line / end.line → locations[0].physicalLocation.region.startLine/endLine
+          - extra.message → message.text
+          - extra.metadata.cwe → properties.tags (as cwe:XXX)
+          - extra.metadata.severity → level
+        """
+        sarif_results = []
+        for result in semgrep_results:
+            extra = result.get("extra", {})
+            metadata = extra.get("metadata", {})
+
+            # Extract CWE tags from metadata
+            cwe_tags = []
+            cwe_list = metadata.get("cwe", [])
+            for cwe in cwe_list:
+                if isinstance(cwe, str):
+                    if cwe.startswith("CWE-"):
+                        # Extract just "CWE-89" from "CWE-89: description text"
+                        cwe_code = cwe.split(":")[0].split(" ")[0]
+                        cwe_tags.append(cwe_code)
+                    elif ":" in cwe:
+                        parts = cwe.split(":", 1)
+                        if parts[0] == "CWE":
+                            cwe_code = parts[1].strip().split(" ")[0]
+                            cwe_tags.append(f"CWE-{cwe_code}")
+
+            # Build location
+            locations = []
+            start = result.get("start", {})
+            end = result.get("end", {})
+            path = result.get("path", "")
+            if path:
+                locations.append(
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": path},
+                            "region": {
+                                "startLine": start.get("line", 0),
+                                "endLine": end.get("line", start.get("line", 0)),
+                            },
+                        },
+                    }
+                )
+
+            sarif_results.append(
+                {
+                    "ruleId": result.get("check_id", "unknown"),
+                    "message": {"text": extra.get("message", "")},
+                    "level": SemgrepIntegration._map_severity(
+                        extra.get("severity", "warning")
+                    ),
+                    "locations": locations,
+                    "properties": {
+                        "tags": cwe_tags,
+                    },
+                }
+            )
+
+        return {
+            "runs": [
+                {"tool": {"driver": {"name": "semgrep"}}, "results": sarif_results}
+            ]
+        }
+
+    @staticmethod
+    def _map_severity(severity: str) -> str:
+        """Map Semgrep severity to SARIF level."""
+        severity_map = {
+            "ERROR": "error",
+            "WARNING": "warning",
+            "INFO": "note",
+            "error": "error",
+            "warning": "warning",
+            "info": "note",
+        }
+        return severity_map.get(str(severity), "warning")
 
 
 class CodeQLIntegration:
@@ -234,34 +344,61 @@ class CodeQLIntegration:
         self.cli_path = cli_path
         self.timeout = timeout
 
-    async def scan(self, project_path: str, commit_sha: str, language: str = "python") -> Dict[str, Any]:
+    async def scan(
+        self, project_path: str, commit_sha: str, language: str = "python"
+    ) -> dict[str, Any]:
         """Run CodeQL scan on a project path and return SARIF results."""
+        import os
         import subprocess
         import tempfile
-        import os
+
         try:
             db_path = os.path.join(tempfile.gettempdir(), f"codeql-db-{commit_sha[:8]}")
-            create_cmd = [self.cli_path, "database", "create", db_path, f"--language={language}", project_path]
-            result = subprocess.run(create_cmd, capture_output=True, text=True, timeout=self.timeout)
+            create_cmd = [
+                self.cli_path,
+                "database",
+                "create",
+                db_path,
+                f"--language={language}",
+                project_path,
+            ]
+            result = subprocess.run(  # noqa: ASYNC221 — subprocess needed for external scan tool
+                create_cmd,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+            )
             if result.returncode != 0:
                 return {
                     "success": False,
-                    "error": result.stderr or f"CodeQL database creation failed",
+                    "error": result.stderr or "CodeQL database creation failed",
                     "engine": "codeql",
                     "commit_sha": commit_sha,
                 }
 
-            sarif_path = os.path.join(tempfile.gettempdir(), f"codeql-results-{commit_sha[:8]}.sarif")
+            sarif_path = os.path.join(
+                tempfile.gettempdir(), f"codeql-results-{commit_sha[:8]}.sarif"
+            )
             query_cmd = [
-                self.cli_path, "query", "run",
-                "--database", db_path,
+                self.cli_path,
+                "query",
+                "run",
+                "--database",
+                db_path,
                 "--format=sarif-latest",
                 f"--output={sarif_path}",
             ]
-            result = subprocess.run(query_cmd, capture_output=True, text=True, timeout=self.timeout)
+            result = subprocess.run(  # noqa: ASYNC221 — subprocess needed for external scan tool
+                query_cmd,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+            )
             if result.returncode == 0:
                 try:
-                    with open(sarif_path, "r") as f:
+                    with open(sarif_path, "r") as f:  # noqa: ASYNC230
                         sarif_data = json.load(f)
                 except (json.JSONDecodeError, FileNotFoundError):
                     sarif_data = {"runs": []}
@@ -275,7 +412,7 @@ class CodeQLIntegration:
             else:
                 return {
                     "success": False,
-                    "error": result.stderr or f"CodeQL query execution failed",
+                    "error": result.stderr or "CodeQL query execution failed",
                     "engine": "codeql",
                     "commit_sha": commit_sha,
                 }
@@ -293,7 +430,7 @@ class CodeQLIntegration:
                 "engine": "codeql",
                 "commit_sha": commit_sha,
             }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — codeql scan failures return error dict
             return {
                 "success": False,
                 "error": str(e),
@@ -316,10 +453,10 @@ class IngestionPipeline:
         self,
         project_id: str,
         commit_sha: str,
-        engines: List[str] = None,
-        project_path: Optional[str] = None,
-        sarif_file: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        engines: list[str] | None = None,
+        project_path: str | None = None,
+        sarif_file: str | None = None,
+    ) -> dict[str, Any]:
         """Run the complete ingestion pipeline."""
         engines = engines or ["semgrep"]
         all_alerts = []
@@ -327,37 +464,60 @@ class IngestionPipeline:
 
         for engine in engines:
             if sarif_file and os.path.exists(sarif_file):
-                sarif_result = {"success": True, "sarif": json.load(open(sarif_file)), "engine": engine}
+                with open(sarif_file, encoding="utf-8") as f:  # noqa: ASYNC230 — one-time file read during ingestion
+                    sarif_data = json.load(f)
+                sarif_result = {
+                    "success": True,
+                    "sarif": sarif_data,
+                    "engine": engine,
+                }
             elif engine == "semgrep":
                 sarif_result = await self.semgrep.scan(project_path or ".", commit_sha)
             elif engine == "codeql":
-                sarif_result = await self.codeql.scan(project_path or ".", commit_sha, language="python")
+                sarif_result = await self.codeql.scan(
+                    project_path or ".", commit_sha, language="python"
+                )
             else:
-                sarif_result = {"success": False, "error": f"Unknown engine: {engine}", "engine": engine}
+                sarif_result = {
+                    "success": False,
+                    "error": f"Unknown engine: {engine}",
+                    "engine": engine,
+                }
 
             if not sarif_result.get("success"):
-                logger.warning("scan_failed", engine=engine, error=sarif_result.get("error"))
+                logger.warning(
+                    "scan_failed", engine=engine, error=sarif_result.get("error")
+                )
                 continue
 
             scan_run_id = str(uuid4())
             alerts = self.parser.parse_sarif(sarif_result["sarif"], scan_run_id)
-            logger.info("sarif_parsed", engine=engine, alert_count=len(alerts), scan_run_id=scan_run_id)
+            logger.info(
+                "sarif_parsed",
+                engine=engine,
+                alert_count=len(alerts),
+                scan_run_id=scan_run_id,
+            )
 
             alerts = self.dedup.deduplicate(alerts)
             logger.info("deduplicated", engine=engine, alert_count=len(alerts))
 
             all_alerts.extend(alerts)
-            scan_runs.append({
-                "id": scan_run_id,
-                "project_id": project_id,
-                "commit_sha": commit_sha,
-                "engine": engine,
-                "status": "completed",
-                "alert_count": len(alerts),
-            })
+            scan_runs.append(
+                {
+                    "id": scan_run_id,
+                    "project_id": project_id,
+                    "commit_sha": commit_sha,
+                    "engine": engine,
+                    "status": "completed",
+                    "alert_count": len(alerts),
+                }
+            )
 
         if self.db:
-            await self._persist_scan_results(project_id, commit_sha, scan_runs, all_alerts)
+            await self._persist_scan_results(
+                project_id, commit_sha, scan_runs, all_alerts
+            )
 
         return {
             "scan_runs": scan_runs,
@@ -370,8 +530,8 @@ class IngestionPipeline:
         self,
         project_id: str,
         commit_sha: str,
-        scan_runs: List[Dict[str, Any]],
-        alerts: List[Dict[str, Any]],
+        scan_runs: list[dict[str, Any]],
+        alerts: list[dict[str, Any]],
     ):
         """Persist scan runs and alerts to the database."""
         try:
@@ -410,7 +570,12 @@ class IngestionPipeline:
                     },
                 )
 
-            logger.info("results_persisted", project_id=project_id, scan_runs=len(scan_runs), alerts=len(alerts))
+            logger.info(
+                "results_persisted",
+                project_id=project_id,
+                scan_runs=len(scan_runs),
+                alerts=len(alerts),
+            )
         except Exception as e:
             logger.error("persistence_failed", error=str(e))
             raise

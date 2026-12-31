@@ -1,13 +1,12 @@
 """ProveIt-SAST MCP Routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from typing import Dict, Any, List, Optional
-from uuid import UUID
-import structlog
-import httpx
+from typing import Any
 
-from app.config import settings
+import httpx
+import structlog
 from app.auth import get_current_user, require_security_engineer
+from app.config import settings
+from fastapi import APIRouter, Depends, HTTPException, status
 
 logger = structlog.get_logger("mcp")
 
@@ -40,13 +39,20 @@ async def mcp_server_health(
 ):
     """Check health of an MCP server."""
     if server_name not in MCP_SERVERS:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP server not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP server not found"
+        )
     url = MCP_SERVERS[server_name]
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.get(f"{url}/health")
-            return {"server": server_name, "url": url, "status": resp.status_code == 200, "response": resp.json() if resp.status_code == 200 else None}
-    except Exception as e:
+            return {
+                "server": server_name,
+                "url": url,
+                "status": resp.status_code == 200,
+                "response": resp.json() if resp.status_code == 200 else None,
+            }
+    except Exception as e:  # noqa: BLE001 — MCP health check failures return degraded status
         return {"server": server_name, "url": url, "status": False, "error": str(e)}
 
 
@@ -54,16 +60,20 @@ async def mcp_server_health(
 async def call_mcp_tool(
     server_name: str,
     tool_name: str,
-    parameters: Dict[str, Any],
+    parameters: dict[str, Any],
     current_user: str = Depends(require_security_engineer),
 ):
     """Call a tool on an MCP server."""
     if server_name not in MCP_SERVERS:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP server not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP server not found"
+        )
     url = MCP_SERVERS[server_name]
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(f"{url}/tools/{tool_name}", json=parameters)
             return resp.json()
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"MCP server error: {str(e)}")
+    except Exception as e:  # noqa: BLE001 — MCP call failures return 502
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"MCP server error: {e!s}"
+        )

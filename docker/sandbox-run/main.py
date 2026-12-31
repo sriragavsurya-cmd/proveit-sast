@@ -1,19 +1,20 @@
 """ProveIt-SAST sandbox-run-mcp - Docker Container Runtime MCP Server."""
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "backend")))
 
-import json
-import structlog
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any
+
+import structlog
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.sandbox-run")
 
 # In-memory registry of active sandboxes (production: use Docker API directly)
-active_sandboxes: Dict[str, Dict[str, Any]] = {}
+active_sandboxes: dict[str, dict[str, Any]] = {}
 
 
 def create_sandbox_run_mcp() -> MCPServer:
@@ -21,7 +22,7 @@ def create_sandbox_run_mcp() -> MCPServer:
     server = MCPServer(name="sandbox-run-mcp", port=8103)
 
     # Tool: start_sandbox
-    async def start_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def start_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         image_digest = params.get("image_digest")
         cpu_limit = params.get("cpu_limit", "1.0")
         memory_limit = params.get("memory_limit", "512m")
@@ -66,7 +67,7 @@ def create_sandbox_run_mcp() -> MCPServer:
     )
 
     # Tool: stop_sandbox
-    async def stop_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def stop_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         sandbox_id = params.get("sandbox_id")
 
         logger.info("stop_sandbox", sandbox_id=sandbox_id)
@@ -96,7 +97,7 @@ def create_sandbox_run_mcp() -> MCPServer:
     )
 
     # Tool: inspect_sandbox
-    async def inspect_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def inspect_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         sandbox_id = params.get("sandbox_id")
 
         logger.info("inspect_sandbox", sandbox_id=sandbox_id)

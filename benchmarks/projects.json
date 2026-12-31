@@ -1,0 +1,83 @@
+{
+  "projects": [
+    {
+      "project_id": "proj-golden-path",
+      "name": "Golden Path Flask App",
+      "description": "Minimal Flask application with SQL injection via string concatenation",
+      "language": "python",
+      "framework": "flask",
+      "repo_url": "https://github.com/example/golden-path-flask",
+      "commit_sha": "a1b2c3d4e5f6",
+      "build_command": "pip install -r requirements.txt && python app.py",
+      "scope_policy": {
+        "allowed_paths": ["/app/**"],
+        "forbidden_payload_classes": ["command_injection", "data_exfiltration"]
+      },
+      "expected_alerts": ["alert-001", "alert-002", "alert-003"],
+      "expected_proven": 2,
+      "expected_refuted": 1,
+      "expected_unknown": 0
+    },
+    {
+      "project_id": "proj-ecommerce",
+      "name": "E-Commerce Platform",
+      "description": "E-commerce application with order management and file download",
+      "language": "python",
+      "framework": "django",
+      "repo_url": "https://github.com/example/ecommerce-platform",
+      "commit_sha": "f6e5d4c3b2a1",
+      "build_command": "pip install -r requirements.txt && python manage.py migrate && python manage.py runserver",
+      "scope_policy": {
+        "allowed_paths": ["/app/**"],
+        "forbidden_payload_classes": ["command_injection", "data_exfiltration", "auth_bypass"]
+      },
+      "expected_alerts": ["alert-004", "alert-005", "alert-006"],
+      "expected_proven": 2,
+      "expected_refuted": 0,
+      "expected_unknown": 1
+    },
+    {
+      "project_id": "proj-cms",
+      "name": "Content Management System",
+      "description": "CMS with comment moderation and document management",
+      "language": "python",
+      "framework": "flask",
+      "repo_url": "https://github.com/example/cms-platform",
+      "commit_sha": "1a2b3c4d5e6f",
+      "build_command": "pip install -r requirements.txt && gunicorn app:app",
+      "scope_policy": {
+        "allowed_paths": ["/app/**"],
+        "forbidden_payload_classes": ["command_injection", "auth_bypass"]
+      },
+      "expected_alerts": ["alert-007", "alert-008", "alert-009"],
+      "expected_proven": 2,
+      "expected_refuted": 1,
+      "expected_unknown": 0
+    },
+    {
+      "project_id": "proj-api",
+      "name": "Internal API Service",
+      "description": "REST API service with expression evaluation and caching",
+      "language": "python",
+      "framework": "fastapi",
+      "repo_url": "https://github.com/example/internal-api",
+      "commit_sha": "6f5e4d3c2b1a",
+      "build_command": "pip install -r requirements.txt && uvicorn app:app --host 0.0.0.0",
+      "scope_policy": {
+        "allowed_paths": ["/app/**"],
+        "forbidden_payload_classes": ["command_injection", "data_exfiltration", "auth_bypass", "privilege_escalation"]
+      },
+      "expected_alerts": ["alert-010", "alert-011", "alert-012"],
+      "expected_proven": 2,
+      "expected_refuted": 1,
+      "expected_unknown": 0
+    }
+  ],
+  "summary": {
+    "total_projects": 4,
+    "total_alerts": 12,
+    "total_proven": 8,
+    "total_refuted": 3,
+    "total_unknown": 1
+  }
+}

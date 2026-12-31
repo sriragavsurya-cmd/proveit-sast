@@ -1,11 +1,12 @@
 """ProveIt-SAST Services - Build, Scoring, Proof Execution, Reachability."""
 
-import structlog
 import hashlib
 import json
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
+
+import structlog
 
 logger = structlog.get_logger("services")
 
@@ -14,14 +15,15 @@ logger = structlog.get_logger("services")
 # Build Service
 # =============================================================================
 
+
 class BuildService:
     """Service for building reproducible Docker images for sandboxed execution."""
 
     def __init__(self, docker_client=None):
         self.docker = docker_client
-        self.build_cache: Dict[str, Dict[str, Any]] = {}
+        self.build_cache: dict[str, dict[str, Any]] = {}
 
-    async def resolve_build(self, project_id: str, commit_sha: str) -> Dict[str, Any]:
+    async def resolve_build(self, project_id: str, commit_sha: str) -> dict[str, Any]:
         """Resolve build instructions for a project at a commit."""
         cache_key = f"{project_id}:{commit_sha}"
         if cache_key in self.build_cache:
@@ -38,13 +40,21 @@ class BuildService:
         self.build_cache[cache_key] = build_plan
         return build_plan
 
-    async def build_image(self, build_plan: Dict[str, Any], commit_sha: str) -> Dict[str, Any]:
+    async def build_image(
+        self, build_plan: dict[str, Any], commit_sha: str
+    ) -> dict[str, Any]:
         """Build a Docker image from a build plan."""
         project_id = build_plan.get("project_id")
         cache_key = f"{project_id}:{commit_sha}"
 
-        if cache_key in self.build_cache and "image_digest" in self.build_cache[cache_key]:
-            return {"image_digest": self.build_cache[cache_key]["image_digest"], "cached": True}
+        if (
+            cache_key in self.build_cache
+            and "image_digest" in self.build_cache[cache_key]
+        ):
+            return {
+                "image_digest": self.build_cache[cache_key]["image_digest"],
+                "cached": True,
+            }
 
         # In production, call Docker API to build
         image_digest = f"sha256:{hashlib.sha256(f'{project_id}:{commit_sha}'.encode()).hexdigest()}"
@@ -53,7 +63,7 @@ class BuildService:
             **build_plan,
             "image_digest": image_digest,
             "status": "built",
-            "built_at": datetime.now(timezone.utc).isoformat(),
+            "built_at": datetime.now(UTC).isoformat(),
         }
 
         return {"image_digest": image_digest, "cached": False}
@@ -71,12 +81,13 @@ CMD ["python", "app.py"]"""
 # Scoring Service
 # =============================================================================
 
+
 class ScoringService:
     """Service for computing verified severity and calibrated confidence."""
 
-    SEVERITY_WEIGHTS = {"info": 1, "low": 2, "medium": 4, "high": 7, "critical": 10}
+    SEVERITY_WEIGHTS = {"info": 1, "low": 2, "medium": 4, "high": 7, "critical": 10}  # noqa: RUF012
 
-    IMPACT_WEIGHTS = {
+    IMPACT_WEIGHTS = {  # noqa: RUF012
         "data_read": 2,
         "data_written": 3,
         "command_executed": 4,
@@ -86,9 +97,9 @@ class ScoringService:
     def compute_verified_severity(
         self,
         cwe_base_severity: str,
-        demonstrated_impact: Dict[str, bool],
-        reachability_constraints: Dict[str, Any],
-    ) -> Dict[str, Any]:
+        demonstrated_impact: dict[str, bool],
+        reachability_constraints: dict[str, Any],
+    ) -> dict[str, Any]:
         """Compute verified severity from CWE base, impact, and constraints."""
         base_score = self.SEVERITY_WEIGHTS.get(cwe_base_severity, 1)
 
@@ -120,8 +131,8 @@ class ScoringService:
     def compute_calibrated_confidence(
         self,
         raw_confidence: int,
-        calibration_data: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        calibration_data: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         """Compute calibrated confidence (isotonic regression or temperature scaling placeholder)."""
         if not calibration_data:
             return {
@@ -158,22 +169,23 @@ class ScoringService:
 # Proof Execution Service
 # =============================================================================
 
+
 class ProofExecutionService:
     """Service for executing proofs in sandboxes and capturing evidence."""
 
     def __init__(self, docker_client=None):
         self.docker = docker_client
-        self.active_executions: Dict[str, Dict[str, Any]] = {}
+        self.active_executions: dict[str, dict[str, Any]] = {}
 
     async def execute_proof(
         self,
         sandbox_id: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         mode: str = "verify",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Execute a proof in a sandbox and capture evidence."""
         execution_id = str(uuid4())
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
 
         self.active_executions[execution_id] = {
             "id": execution_id,
@@ -189,14 +201,16 @@ class ProofExecutionService:
         result = "not_fired"
         transcript = f"Proof execution transcript for {execution_id}"
 
-        completed_at = datetime.now(timezone.utc)
+        completed_at = datetime.now(UTC)
 
-        self.active_executions[execution_id].update({
-            "status": "completed",
-            "result": result,
-            "completed_at": completed_at.isoformat(),
-            "transcript": transcript,
-        })
+        self.active_executions[execution_id].update(
+            {
+                "status": "completed",
+                "result": result,
+                "completed_at": completed_at.isoformat(),
+                "transcript": transcript,
+            }
+        )
 
         return {
             "execution_id": execution_id,
@@ -211,7 +225,7 @@ class ProofExecutionService:
         execution_id: str,
         evidence_type: str,
         content: Any,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Capture evidence from an execution."""
         content_str = json.dumps(content, default=str)
         content_hash = hashlib.sha256(content_str.encode()).hexdigest()
@@ -221,7 +235,7 @@ class ProofExecutionService:
             "evidence_type": evidence_type,
             "content_hash": content_hash,
             "size_bytes": len(content_str),
-            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "captured_at": datetime.now(UTC).isoformat(),
         }
 
 
@@ -229,18 +243,19 @@ class ProofExecutionService:
 # Reachability Service
 # =============================================================================
 
+
 class ReachabilityService:
     """Service for building call graphs and querying reachability."""
 
     def __init__(self):
-        self.callgraphs: Dict[str, Dict[str, Any]] = {}
+        self.callgraphs: dict[str, dict[str, Any]] = {}
 
     async def build_callgraph(
         self,
         project_id: str,
         commit_sha: str,
         language: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build a call graph for a project."""
         cache_key = f"{project_id}:{commit_sha}:{language}"
 
@@ -255,7 +270,7 @@ class ReachabilityService:
             "nodes": [],
             "edges": [],
             "entry_points": [],
-            "built_at": datetime.now(timezone.utc).isoformat(),
+            "built_at": datetime.now(UTC).isoformat(),
         }
 
         self.callgraphs[cache_key] = callgraph
@@ -266,7 +281,7 @@ class ReachabilityService:
         callgraph_ref: str,
         sink_file: str,
         sink_line: int,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Query reachability from entry points to a sink."""
         # Find the callgraph
         callgraph = None

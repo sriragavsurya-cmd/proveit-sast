@@ -124,6 +124,7 @@ Track completion of every architectural component from the PDF specification.
 
 The following legacy directories were removed during cleanup:
 - `backend/core/` → Replaced by `backend/app/` (config, logging, database, middleware, supabase_client, llm_provider)
+- `backend/api_gateway/` → Removed entirely. `backend/app/` is the only backend layer (config, logging, database, middleware, supabase_client, llm_provider, routes, services).
 - `backend/ingestion/` → Replaced by `backend/app/services/ingestion_service.py`
 - `backend/services/` → Replaced by `backend/app/services/` (services, calibration_engine, workflow)
 - `backend/agents/` → Replaced by top-level `agents/` (one package per role)

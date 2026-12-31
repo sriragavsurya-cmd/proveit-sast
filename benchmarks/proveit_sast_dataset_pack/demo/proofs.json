@@ -1,0 +1,53 @@
+[
+  {
+    "id": "PROOF-001",
+    "alert_id": "DEMO-001",
+    "hypothesis_id": "HYP-001",
+    "method": "bounded_non_destructive_fixture_probe",
+    "result": "passed_demo",
+    "request_id": "EVID-001-REQ",
+    "reproduction_steps": [
+      "Start isolated synthetic fixture",
+      "Submit harmless canary value",
+      "Compare controlled response"
+    ],
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  },
+  {
+    "id": "PROOF-002",
+    "alert_id": "DEMO-002",
+    "hypothesis_id": "HYP-002",
+    "method": "bounded_non_destructive_fixture_probe",
+    "result": "passed_demo",
+    "request_id": "EVID-002-REQ",
+    "reproduction_steps": [
+      "Start isolated synthetic fixture",
+      "Submit harmless canary value",
+      "Compare controlled response"
+    ],
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  },
+  {
+    "id": "PROOF-009",
+    "alert_id": "DEMO-009",
+    "hypothesis_id": "HYP-009",
+    "method": "bounded_non_destructive_fixture_probe",
+    "result": "passed_demo",
+    "request_id": "EVID-009-REQ",
+    "reproduction_steps": [
+      "Start isolated synthetic fixture",
+      "Submit harmless canary value",
+      "Compare controlled response"
+    ],
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  }
+]

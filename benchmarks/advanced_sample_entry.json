@@ -1,0 +1,93 @@
+[
+  {
+    "vuln_id": "ADV-PY-0001",
+    "project_id": "proj-enterprise-django",
+    "project_name": "Enterprise Django E-Commerce",
+    "language": "python",
+    "framework": "django",
+    "scan_engine": "semgrep",
+    "scan_rule_id": "semgrep.python.django.sql.injection",
+    "cwe": "CWE-89",
+    "cwe_name": "Improper Neutralization of Special Elements used in an SQL Command",
+    "owasp_category": "A03:2021 – Injection",
+    "severity": "critical",
+    "cvss_score": 9.1,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "file_path": "apps/orders/views.py",
+    "file_hash": "sha256:a3f5c8e2d1b4f7a9c6e3d2b1a4f5c8e7d9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4",
+    "line_start": 142,
+    "line_end": 148,
+    "column_start": 8,
+    "column_end": 76,
+    "code_snippet": "order_id = request.GET.get('order_id')\nquery = f\"SELECT * FROM orders WHERE id = {order_id}\"\ncursor.execute(query)",
+    "taint_source": "request.GET.get('order_id')",
+    "taint_sink": "cursor.execute(query)",
+    "taint_flow_steps": [
+      {"step": 1, "node": "request.GET.get", "type": "source", "file": "apps/orders/views.py", "line": 142},
+      {"step": 2, "node": "f-string interpolation", "type": "sanitizer_bypass", "file": "apps/orders/views.py", "line": 143},
+      {"step": 3, "node": "cursor.execute", "type": "sink", "file": "apps/orders/views.py", "line": 144}
+    ],
+    "data_flow": {
+      "source_type": "http_parameter",
+      "sink_type": "database_query",
+      "sanitizers_applied": [],
+      "bypass_techniques": ["f_string_interpolation", "string_concatenation"],
+      "control_flow_dependent": false
+    },
+    "reachability": {
+      "reachable": true,
+      "entry_points": ["/api/orders/<order_id>/"],
+      "call_chain": [
+        "django.urls.resolve",
+        "apps.orders.views.order_detail",
+        "apps.orders.models.Order.objects.raw"
+      ],
+      "depth_from_entry": 2,
+      "authentication_required": false,
+      "authorization_bypassable": true,
+      "network_exposed": true
+    },
+    "exploitability": {
+      "exploitable": true,
+      "exploit_difficulty": "trivial",
+      "requires_authentication": false,
+      "requires_special_privileges": false,
+      "remote_exploitable": true,
+      "proof_of_concept": {
+        "payload": "' OR '1'='1",
+        "payload_type": "sql_injection_boolean_blind",
+        "encoded_payload": "%27%20OR%20%271%27=%271",
+        "expected_response_change": true,
+        "time_based": false,
+        "out_of_band": false
+      },
+      "confidence_score": 0.97
+    },
+    "agent_verdict": {
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "confidence": 0.97,
+      "agent_chain": ["planner", "reachability_analyst", "poc_engineer", "refuter_validator", "reporter"],
+      "tokens_consumed": 3420,
+      "cost_usd": 0.0171,
+      "execution_time_seconds": 8.4,
+      "verdict_reasoning": "SQL injection confirmed: user-controlled order_id parameter flows directly into raw SQL query without parameterization. Reachable from unauthenticated endpoint. PoC generated and validated in sandbox.",
+      "false_positive_probability": 0.03
+    },
+    "remediation": {
+      "recommended_fix": "Use parameterized queries: cursor.execute(\"SELECT * FROM orders WHERE id = %s\", [order_id])",
+      "fix_complexity": "low",
+      "estimated_fix_time_minutes": 15,
+      "breaking_change_risk": false
+    },
+    "scan_metadata": {
+      "scan_run_id": "scan-enterprise-django-001",
+      "scanned_at": "2026-12-28T03:15:22Z",
+      "scan_duration_seconds": 142.5,
+      "false_positive_rate_engine": 0.18,
+      "rule_confidence": 0.94
+    },
+    "tags": ["sql_injection", "authentication_bypass", "data_exfiltration", "owasp_top10", "critical"],
+    "compliance": ["PCI-DSS", "GDPR", "SOC2"]
+  }
+]

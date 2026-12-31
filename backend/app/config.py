@@ -1,9 +1,8 @@
 """ProveIt-SAST Core Configuration Module."""
 
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings
-from typing import List, Optional
-from pydantic import field_validator
 
 
 class Settings(BaseSettings):
@@ -27,13 +26,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     @property
-    def cors_origins_list(self) -> List[str]:
+    def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     # Supabase / PostgreSQL
-    supabase_url: Optional[str] = None
-    supabase_anon_key: Optional[str] = None
-    supabase_service_role_key: Optional[str] = None
+    supabase_url: str | None = None
+    supabase_anon_key: str | None = None
+    supabase_service_role_key: str | None = None
     database_url: str = "postgresql://postgres:postgres@localhost:5432/proveit_sast"
 
     # JWT
@@ -43,7 +42,7 @@ class Settings(BaseSettings):
 
     # LLM Provider
     llm_provider: str = "nvidia"
-    nvidia_api_key: Optional[str] = None
+    nvidia_api_key: str | None = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_model: str = "nemotron-3-4b"
     llm_temperature: float = 0.1
@@ -118,7 +117,7 @@ class Settings(BaseSettings):
     }
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Get cached settings instance."""
     return Settings()

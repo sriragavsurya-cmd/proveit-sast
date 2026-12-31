@@ -1,7 +1,8 @@
 """ProveIt-SAST Refuter/Validator Agent - independently challenges PoC Engineer findings."""
 
-from typing import Dict, Any
-from agents.base_agent import BaseAgent, AgentResult
+from typing import Any
+
+from agents.base_agent import AgentResult, BaseAgent
 
 
 class RefuterValidatorAgent(BaseAgent):
@@ -25,11 +26,16 @@ You must NOT generate new exploit proofs. You may only test and critique existin
 
 Output must be valid JSON with: validation_result, differential_test_result, protection_analysis, refutation_reason, evidence_references, final_recommendation (CONFIRM/REFUTE/INCONCLUSIVE), confidence."""
 
-    def __init__(self, mcp_servers: Dict[str, Any], token_budget: int = 5000, max_steps: int = 8):
+    def __init__(
+        self, mcp_servers: dict[str, Any], token_budget: int = 5000, max_steps: int = 8
+    ):
         super().__init__("refuter_validator", mcp_servers, token_budget, max_steps)
-        self.allowed_mcp_servers = ["exploit-proof", "sast"]  # verify mode + reachability read
+        self.allowed_mcp_servers = [
+            "exploit-proof",
+            "sast",
+        ]  # verify mode + reachability read
 
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         proof = input_data.get("proof", {})
         hypothesis = input_data.get("hypothesis", {})
 
@@ -44,15 +50,12 @@ Output must be valid JSON with: validation_result, differential_test_result, pro
         neutral_fired = neutral_result.get("fired", False)
 
         if fired and not neutral_fired:
-            verdict = "confirm"
             recommendation = "CONFIRM"
             confidence = 85
         elif not fired:
-            verdict = "refute"
             recommendation = "REFUTE"
             confidence = 90
         else:
-            verdict = "inconclusive"
             recommendation = "INCONCLUSIVE"
             confidence = 50
 
@@ -65,7 +68,9 @@ Output must be valid JSON with: validation_result, differential_test_result, pro
                 "differential": fired and not neutral_fired,
             },
             "protection_analysis": protection_analysis,
-            "refutation_reason": self._get_refutation_reason(recommendation, protection_analysis),
+            "refutation_reason": self._get_refutation_reason(
+                recommendation, protection_analysis
+            ),
             "evidence_references": [],
             "final_recommendation": recommendation,
             "confidence": confidence,
@@ -82,11 +87,11 @@ Output must be valid JSON with: validation_result, differential_test_result, pro
             step_count=self._steps_used,
         )
 
-    def _differential_test(self, proof: Dict[str, Any]) -> Dict[str, Any]:
+    def _differential_test(self, proof: dict[str, Any]) -> dict[str, Any]:
         """Perform differential test with neutral payload."""
         return {"fired": False, "neutral_payload": "proveit-neutral-test"}
 
-    def _analyze_protections(self, hypothesis: Dict[str, Any]) -> Dict[str, Any]:
+    def _analyze_protections(self, hypothesis: dict[str, Any]) -> dict[str, Any]:
         """Analyze for sanitizers, WAF, middleware protections."""
         return {
             "sanitizer_detected": False,
@@ -95,7 +100,7 @@ Output must be valid JSON with: validation_result, differential_test_result, pro
             "version_mismatch": False,
         }
 
-    def _get_refutation_reason(self, verdict: str, protections: Dict[str, Any]) -> str:
+    def _get_refutation_reason(self, verdict: str, protections: dict[str, Any]) -> str:
         if verdict == "CONFIRM":
             return "Proof confirmed by differential testing; no mitigations detected"
         elif verdict == "REFUTE":

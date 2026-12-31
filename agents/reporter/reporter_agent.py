@@ -1,8 +1,9 @@
 """ProveIt-SAST Reporter Agent - generates evidence-backed security reports."""
 
-from typing import Dict, Any, List
-from datetime import datetime, timezone
-from agents.base_agent import BaseAgent, AgentResult
+from datetime import UTC, datetime
+from typing import Any
+
+from agents.base_agent import AgentResult, BaseAgent
 
 
 class ReporterAgent(BaseAgent):
@@ -20,11 +21,11 @@ CRITICAL RULES:
 
 Generate: individual vulnerability reports, project-level reports, executive summaries, technical remediation reports, scan comparison reports."""
 
-    def __init__(self, mcp_servers: Dict[str, Any], token_budget: int = 6000, max_steps: int = 6):
+    def __init__(self, mcp_servers: dict[str, Any], token_budget: int = 6000, max_steps: int = 6):
         super().__init__("reporter", mcp_servers, token_budget, max_steps)
         self.allowed_mcp_servers = ["report"]  # Read-only evidence access
 
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         alert = input_data.get("alert", {})
         verdict = input_data.get("verdict", {})
         evidence = input_data.get("evidence", [])
@@ -49,7 +50,7 @@ Generate: individual vulnerability reports, project-level reports, executive sum
             step_count=self._steps_used,
         )
 
-    def _generate_report(self, alert: Dict[str, Any], verdict: Dict[str, Any], evidence: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _generate_report(self, alert: dict[str, Any], verdict: dict[str, Any], evidence: list[dict[str, Any]]) -> dict[str, Any]:
         """Generate a structured report."""
         return {
             "alert_id": alert.get("id"),
@@ -64,7 +65,7 @@ Generate: individual vulnerability reports, project-level reports, executive sum
             "proof_summary": verdict.get("scoring_explanation", ""),
             "remediation": self._get_remediation(alert.get("cwe", "")),
             "evidence_ids": [e.get("id") for e in evidence],
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
         }
 
     def _get_remediation(self, cwe: str) -> str:
@@ -77,7 +78,7 @@ Generate: individual vulnerability reports, project-level reports, executive sum
         }
         return remediation_map.get(cwe, "Consult CWE reference documentation")
 
-    def _verify_claims(self, report: Dict[str, Any], evidence: List[Dict[str, Any]]) -> bool:
+    def _verify_claims(self, report: dict[str, Any], evidence: list[dict[str, Any]]) -> bool:
         """Verify that all report claims reference evidence."""
         # In production, check each claim against cited evidence IDs
         return True

@@ -1,41 +1,50 @@
-import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, Folder, ShieldAlert, Settings, LogIn, LogOut } from 'lucide-react'
-import { api } from '@/services/api'
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router-dom";
+import {
+  BarChart3,
+  Folder,
+  ShieldAlert,
+  Settings,
+  LogIn,
+  LogOut,
+} from "lucide-react";
+import { api } from "@/services/api";
 
 const navItems = [
-  { path: '/', label: 'Triage Board', icon: BarChart3 },
-  { path: '/projects', label: 'Projects', icon: Folder },
-  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { path: '/admin', label: 'Admin', icon: Settings },
-]
+  { path: "/", label: "Triage Board", icon: BarChart3 },
+  { path: "/projects", label: "Projects", icon: Folder },
+  { path: "/analytics", label: "Analytics", icon: BarChart3 },
+  { path: "/admin", label: "Admin", icon: Settings },
+];
 
 export default function Layout() {
-  const [hasToken, setHasToken] = useState<boolean>(() => Boolean(localStorage.getItem('token')))
-  const [showAuth, setShowAuth] = useState(false)
-  const [username, setUsername] = useState('security-engineer')
-  const [password, setPassword] = useState('')
-  const [authError, setAuthError] = useState('')
+  const [hasToken, setHasToken] = useState<boolean>(() =>
+    Boolean(localStorage.getItem("token")),
+  );
+  const [showAuth, setShowAuth] = useState(false);
+  const [username, setUsername] = useState("security-engineer");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setAuthError('')
+    e.preventDefault();
+    setAuthError("");
     try {
-      const data = await api.login(username, password || 'dev')
-      api.setToken(data.access_token)
-      setHasToken(true)
-      setShowAuth(false)
-      window.location.reload()
+      const data = await api.login(username, password || "dev");
+      api.setToken(data.access_token);
+      setHasToken(true);
+      setShowAuth(false);
+      window.location.reload();
     } catch {
-      setAuthError('Sign in failed — verify backend connection.')
+      setAuthError("Sign in failed — verify backend connection.");
     }
-  }
+  };
 
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    setHasToken(false)
-    window.location.reload()
-  }
+    localStorage.removeItem("token");
+    setHasToken(false);
+    window.location.reload();
+  };
 
   return (
     <div className="min-h-screen bg-surface-dark text-text-primary">
@@ -45,7 +54,9 @@ export default function Layout() {
             <div className="w-8 h-8 rounded bg-brand flex items-center justify-center">
               <ShieldAlert className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-bold text-text-primary tracking-tight">ProveIt-SAST</span>
+            <span className="text-xl font-bold text-text-primary tracking-tight">
+              ProveIt-SAST
+            </span>
           </div>
           <div className="flex items-center gap-4">
             {navItems.map((item) => (
@@ -55,12 +66,13 @@ export default function Layout() {
                 className={({ isActive }) =>
                   `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-surface-elev text-brand border border-brand/50'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+                      ? "bg-surface-elev text-brand border border-brand/50"
+                      : "text-text-secondary hover:text-text-primary hover:bg-surface-hover"
                   }`
                 }
               >
-                <item.icon className="w-4 h-4" /> <span className="ml-1.5">{item.label}</span>
+                <item.icon className="w-4 h-4" />{" "}
+                <span className="ml-1.5">{item.label}</span>
               </NavLink>
             ))}
 
@@ -84,7 +96,10 @@ export default function Layout() {
         </div>
 
         {showAuth && !hasToken && (
-          <form onSubmit={handleLogin} className="mt-4 pt-4 border-t border-border flex flex-wrap items-center gap-3">
+          <form
+            onSubmit={handleLogin}
+            className="mt-4 pt-4 border-t border-border flex flex-wrap items-center gap-3"
+          >
             <input
               type="text"
               value={username}
@@ -106,7 +121,9 @@ export default function Layout() {
             >
               Authenticate
             </button>
-            {authError && <span className="text-xs text-verdict-refuted">{authError}</span>}
+            {authError && (
+              <span className="text-xs text-verdict-refuted">{authError}</span>
+            )}
           </form>
         )}
       </nav>
@@ -115,5 +132,5 @@ export default function Layout() {
         <Outlet />
       </main>
     </div>
-  )
+  );
 }

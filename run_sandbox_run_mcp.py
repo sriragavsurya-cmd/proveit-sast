@@ -1,4 +1,7 @@
-import sys, os, importlib.util
+import importlib.util
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
 
 def load_mcp(name, filename):

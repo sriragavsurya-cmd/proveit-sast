@@ -5,7 +5,11 @@ WORKDIR /app
 RUN pip install --no-cache-dir fastapi uvicorn mcp pydantic structlog
 
 COPY main.py .
+COPY mcp_servers ./mcp_servers/
+
+RUN useradd -m -u 1000 non-root && chown -R non-root:non-root /app
+USER non-root
 
 EXPOSE 8101
 
-CMD ["python", "main.py"]
+CMD ["python", "-c", "from main import sast_mcp; sast_mcp.run()"]

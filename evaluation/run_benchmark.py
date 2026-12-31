@@ -8,16 +8,16 @@ agent's own confidence in its verdicts?"
 
 import asyncio
 import json
-import structlog
-from typing import Dict, Any, List, Optional
 from datetime import datetime
+from typing import Any
 from uuid import uuid4
 
-from metrics.calibration import CalibrationMetrics
-from metrics.precision_recall import PrecisionRecallMetrics
-from metrics.cost_tracking import CostTrackingMetrics
-from baselines.raw_scanner_baseline import RawScannerBaseline
+import structlog
 from baselines.no_refuter_ablation import NoRefuterAblation
+from baselines.raw_scanner_baseline import RawScannerBaseline
+from metrics.calibration import CalibrationMetrics
+from metrics.cost_tracking import CostTrackingMetrics
+from metrics.precision_recall import PrecisionRecallMetrics
 
 logger = structlog.get_logger("evaluation")
 
@@ -27,14 +27,14 @@ class BenchmarkRunner:
 
     def __init__(self, benchmark_data_path: str = "./benchmarks"):
         self.benchmark_data_path = benchmark_data_path
-        self.results: Dict[str, Any] = {}
+        self.results: dict[str, Any] = {}
         self.calibration = CalibrationMetrics()
         self.precision_recall = PrecisionRecallMetrics()
         self.cost_tracking = CostTrackingMetrics()
         self.raw_scanner_baseline = RawScannerBaseline()
         self.no_refuter_ablation = NoRefuterAblation()
 
-    async def run_full_evaluation(self) -> Dict[str, Any]:
+    async def run_full_evaluation(self) -> dict[str, Any]:
         """Run the complete benchmark evaluation."""
         logger.info("evaluation_started")
 
@@ -79,7 +79,7 @@ class BenchmarkRunner:
 
         return results
 
-    async def _run_proposed_system(self) -> Dict[str, Any]:
+    async def _run_proposed_system(self) -> dict[str, Any]:
         """Run the full ProveIt-SAST pipeline on benchmark applications."""
         # This would connect to the actual ProveIt-SAST API
         # and process all alerts from benchmark testbeds
@@ -97,9 +97,9 @@ class BenchmarkRunner:
 
     def _compare_results(
         self,
-        raw_results: Dict[str, Any],
-        proposed_results: Dict[str, Any],
-    ) -> Dict[str, Any]:
+        raw_results: dict[str, Any],
+        proposed_results: dict[str, Any],
+    ) -> dict[str, Any]:
         """Compare baseline vs proposed system results."""
         raw_total = raw_results.get("total_alerts", 0)
         proven = proposed_results.get("proven_count", 0)
@@ -145,7 +145,7 @@ async def main():
     print(f"Proven findings: {results['proposed_system'].get('proven_count', 0)}")
     print(f"Refuted findings: {results['proposed_system'].get('refuted_count', 0)}")
     print(f"False-positive reduction: {results['proposed_system'].get('false_positive_reduction_rate', 0.0)}%")
-    print(f"Results saved to evaluation/reports/")
+    print("Results saved to evaluation/reports/")
     print("=" * 60)
 
 

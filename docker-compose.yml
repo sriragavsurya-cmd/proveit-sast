@@ -35,7 +35,6 @@ services:
     volumes:
       - ./backend:/app
       - ./evidence:/app/evidence
-      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       - api-gateway
       - supabase-db
@@ -56,9 +55,6 @@ services:
       - "8101:8101"
     env_file:
       - .env
-    volumes:
-      - ./backend:/app
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -72,9 +68,6 @@ services:
       - "8102:8102"
     env_file:
       - .env
-    volumes:
-      - ./backend:/app
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -88,8 +81,6 @@ services:
       - "8103:8103"
     env_file:
       - .env
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -104,7 +95,6 @@ services:
     env_file:
       - .env
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./evidence:/app/evidence
     networks:
       - proveit-net
@@ -119,8 +109,6 @@ services:
       - "8105:8105"
     env_file:
       - .env
-    volumes:
-      - ./backend:/app
     networks:
       - proveit-net
     restart: unless-stopped
@@ -142,10 +130,15 @@ services:
       POSTGRES_DB: proveit_sast
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/migrations:/docker-entrypoint-initdb.d
+      - ./supabase/migrations:/docker-entrypoint-initdb.d
     networks:
       - proveit-net
     restart: unless-stopped
+    # NOTE: supabase/migrations/0001_init_schema.sql uses Supabase-specific
+    # auth.uid() in RLS policies, which will NOT work against raw PostgreSQL
+    # in local/compose deployments. Supabase Cloud remains the production
+    # target where RLS policies function correctly. For local compose, use
+    # Supabase Cloud or apply migrations manually without RLS for testing.
 
   # ===========================================================================
   # Sandbox Network

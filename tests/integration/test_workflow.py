@@ -1,16 +1,25 @@
 """Integration tests for ProveIt-SAST full workflow."""
 
-import pytest
-import asyncio
-import json
 from uuid import uuid4
 
-from app.services.workflow import ProveItSASTWorkflow
-from app.services.services import ScoringService
+import pytest
+from app.llm_provider import initialize_llm_providers, llm_manager
 from app.services.calibration_engine import calibration_engine
-from app.services.ingestion_service import SARIFParser, DeduplicationEngine, IngestionPipeline
-from agents.agents import PlannerAgent, ReachabilityAnalystAgent, PoCEngineerAgent, RefuterValidatorAgent, ReporterAgent
-from app.llm_provider import llm_manager, initialize_llm_providers
+from app.services.ingestion_service import (
+    DeduplicationEngine,
+    IngestionPipeline,
+    SARIFParser,
+)
+from app.services.services import ScoringService
+from app.services.workflow import ProveItSASTWorkflow
+
+from agents.agents import (
+    PlannerAgent,
+    PoCEngineerAgent,
+    ReachabilityAnalystAgent,
+    RefuterValidatorAgent,
+    ReporterAgent,
+)
 
 
 class TestFullWorkflow:
@@ -21,7 +30,7 @@ class TestFullWorkflow:
         wf = ProveItSASTWorkflow()
         wf.initialize()
         # Register mock MCP servers for testing
-        from mcp_servers.base import MCPServer, MCPTool
+        from mcp_servers.base import MCPServer
 
         def make_mock_mcp(name):
             server = MCPServer(name=name, port=9999)
@@ -75,7 +84,11 @@ class TestFullWorkflow:
                 name="validate_payload",
                 description="Mock validate payload",
                 input_schema={"type": "object", "properties": {}},
-                handler=lambda p: {"pass": True, "payload_class": "canary_string", "validation_reason": "ok"},
+                handler=lambda p: {
+                    "pass": True,
+                    "payload_class": "canary_string",
+                    "validation_reason": "ok",
+                },
             )
             return server
 
@@ -91,7 +104,11 @@ class TestFullWorkflow:
         """Test that unreachable alerts are refuted immediately."""
         # Mock the query_reachability handler to return unreachable
         orig_handler = workflow.mcp_servers["sast"].tools["query_reachability"].handler
-        workflow.mcp_servers["sast"].tools["query_reachability"].handler = lambda p: {"reachable": False, "entry_points": [], "paths": []}
+        workflow.mcp_servers["sast"].tools["query_reachability"].handler = lambda p: {
+            "reachable": False,
+            "entry_points": [],
+            "paths": [],
+        }
 
         try:
             result = await workflow.process_alert_end_to_end(
@@ -108,7 +125,9 @@ class TestFullWorkflow:
             assert result["final_state"] in ("refuted", "unknown")
             assert len(result["steps"]) >= 1
         finally:
-            workflow.mcp_servers["sast"].tools["query_reachability"].handler = orig_handler
+            workflow.mcp_servers["sast"].tools[
+                "query_reachability"
+            ].handler = orig_handler
 
     @pytest.mark.asyncio
     async def test_workflow_proven_alert(self, workflow):
@@ -116,19 +135,37 @@ class TestFullWorkflow:
         # Mock all MCP handlers
         orig_cg = workflow.mcp_servers["sast"].tools["build_callgraph"].handler
         orig_reach = workflow.mcp_servers["sast"].tools["query_reachability"].handler
-        orig_resolve = workflow.mcp_servers["sandbox-build"].tools["resolve_build"].handler
+        orig_resolve = (
+            workflow.mcp_servers["sandbox-build"].tools["resolve_build"].handler
+        )
         orig_img = workflow.mcp_servers["sandbox-build"].tools["build_image"].handler
         orig_start = workflow.mcp_servers["sandbox-run"].tools["start_sandbox"].handler
         orig_exec = workflow.mcp_servers["exploit-proof"].tools["execute_proof"].handler
         orig_stop = workflow.mcp_servers["sandbox-run"].tools["stop_sandbox"].handler
 
-        workflow.mcp_servers["sast"].tools["build_callgraph"].handler = lambda p: {"callgraph_ref": "cg-1"}
-        workflow.mcp_servers["sast"].tools["query_reachability"].handler = lambda p: {"reachable": True, "entry_points": ["/api/login"], "paths": []}
-        workflow.mcp_servers["sandbox-build"].tools["resolve_build"].handler = lambda p: {}
-        workflow.mcp_servers["sandbox-build"].tools["build_image"].handler = lambda p: {"image_digest": "sha256:abc123"}
-        workflow.mcp_servers["sandbox-run"].tools["start_sandbox"].handler = lambda p: {"sandbox_id": "sb-1"}
-        workflow.mcp_servers["exploit-proof"].tools["execute_proof"].handler = lambda p: {"result": "fired", "transcript_ref": "tx-1"}
-        workflow.mcp_servers["sandbox-run"].tools["stop_sandbox"].handler = lambda p: {"ack": True}
+        workflow.mcp_servers["sast"].tools["build_callgraph"].handler = lambda p: {
+            "callgraph_ref": "cg-1"
+        }
+        workflow.mcp_servers["sast"].tools["query_reachability"].handler = lambda p: {
+            "reachable": True,
+            "entry_points": ["/api/login"],
+            "paths": [],
+        }
+        workflow.mcp_servers["sandbox-build"].tools["resolve_build"].handler = (
+            lambda p: {}
+        )
+        workflow.mcp_servers["sandbox-build"].tools["build_image"].handler = lambda p: {
+            "image_digest": "sha256:abc123"
+        }
+        workflow.mcp_servers["sandbox-run"].tools["start_sandbox"].handler = lambda p: {
+            "sandbox_id": "sb-1"
+        }
+        workflow.mcp_servers["exploit-proof"].tools["execute_proof"].handler = (
+            lambda p: {"result": "fired", "transcript_ref": "tx-1"}
+        )
+        workflow.mcp_servers["sandbox-run"].tools["stop_sandbox"].handler = lambda p: {
+            "ack": True
+        }
 
         try:
             result = await workflow.process_alert_end_to_end(
@@ -142,17 +179,32 @@ class TestFullWorkflow:
                 rule_id="sql-injection",
             )
             assert result["final_state"] == "proven"
-            assert any(s["step"] == "PROVE" and s.get("proof_fired") == True for s in result["steps"])
+            assert any(
+                s["step"] == "PROVE" and s.get("proof_fired") == True
+                for s in result["steps"]
+            )
             assert any(s["step"] == "SCORE" for s in result["steps"])
             assert any(s["step"] == "REPORT" for s in result["steps"])
         finally:
             workflow.mcp_servers["sast"].tools["build_callgraph"].handler = orig_cg
-            workflow.mcp_servers["sast"].tools["query_reachability"].handler = orig_reach
-            workflow.mcp_servers["sandbox-build"].tools["resolve_build"].handler = orig_resolve
-            workflow.mcp_servers["sandbox-build"].tools["build_image"].handler = orig_img
-            workflow.mcp_servers["sandbox-run"].tools["start_sandbox"].handler = orig_start
-            workflow.mcp_servers["exploit-proof"].tools["execute_proof"].handler = orig_exec
-            workflow.mcp_servers["sandbox-run"].tools["stop_sandbox"].handler = orig_stop
+            workflow.mcp_servers["sast"].tools[
+                "query_reachability"
+            ].handler = orig_reach
+            workflow.mcp_servers["sandbox-build"].tools[
+                "resolve_build"
+            ].handler = orig_resolve
+            workflow.mcp_servers["sandbox-build"].tools[
+                "build_image"
+            ].handler = orig_img
+            workflow.mcp_servers["sandbox-run"].tools[
+                "start_sandbox"
+            ].handler = orig_start
+            workflow.mcp_servers["exploit-proof"].tools[
+                "execute_proof"
+            ].handler = orig_exec
+            workflow.mcp_servers["sandbox-run"].tools[
+                "stop_sandbox"
+            ].handler = orig_stop
 
 
 class TestScoringAndCalibration:
@@ -175,7 +227,10 @@ class TestScoringAndCalibration:
         result = service.compute_verified_severity(
             cwe_base_severity="low",
             demonstrated_impact={},
-            reachability_constraints={"authentication_required": True, "configuration_required": True},
+            reachability_constraints={
+                "authentication_required": True,
+                "configuration_required": True,
+            },
         )
         assert result["verified_severity"] in ("info", "low")
 
@@ -202,12 +257,12 @@ class TestScoringAndCalibration:
                 predicted_confidence=30,
                 actual_correct=False,
                 agent_name="poc_engineer",
-                alert_id=f"alert-{i+20}",
+                alert_id=f"alert-{i + 20}",
                 verdict="refuted",
             )
 
         # Fit isotonic regression
-        fitted = engine.fit_isotonic_regression()
+        _fitted = engine.fit_isotonic_regression()
         # May or may not fit depending on data distribution
 
         # Calibrate a confidence
@@ -256,53 +311,69 @@ class TestAgentIntegration:
     async def test_planner_agent(self):
         """Test planner agent end-to-end."""
         agent = PlannerAgent(mcp_servers={})
-        result = await agent.execute({
-            "alerts": [
-                {"id": "a1", "cwe": "CWE-89", "raw_severity": "critical"},
-                {"id": "a2", "cwe": "CWE-601", "raw_severity": "low"},
-            ]
-        })
+        result = await agent.execute(
+            {
+                "alerts": [
+                    {"id": "a1", "cwe": "CWE-89", "raw_severity": "critical"},
+                    {"id": "a2", "cwe": "CWE-601", "raw_severity": "low"},
+                ]
+            }
+        )
         assert result.success is True
         assert result.output["total"] == 2
 
     @pytest.mark.asyncio
     async def test_reachability_agent_with_mock_mcp(self):
         """Test reachability agent with mock MCP server."""
+
         class MockSastMCP:
             class Tools:
                 class query_reachability:
                     @staticmethod
                     def handler(params):
-                        return {"reachable": True, "entry_points": ["/api/login"], "paths": []}
+                        return {
+                            "reachable": True,
+                            "entry_points": ["/api/login"],
+                            "paths": [],
+                        }
 
-            tools = {"query_reachability": Tools.query_reachability}
+            tools = {"query_reachability": Tools.query_reachability}  # noqa: RUF012
 
         agent = ReachabilityAnalystAgent(mcp_servers={"sast": MockSastMCP()})
-        result = await agent.execute({
-            "alert": {"id": "a1", "file": "/app/auth.py", "line_start": 10},
-            "callgraph_ref": "cg-1",
-        })
+        result = await agent.execute(
+            {
+                "alert": {"id": "a1", "file": "/app/auth.py", "line_start": 10},
+                "callgraph_ref": "cg-1",
+            }
+        )
         assert result.success is True
         assert result.output["reachable"] is True
 
     @pytest.mark.asyncio
     async def test_poc_agent_validation_pass(self):
         """Test PoC agent with validation passing."""
+
         class MockExploitProofMCP:
             class Tools:
                 class validate_payload:
                     @staticmethod
                     def handler(params):
-                        return {"pass": True, "payload_class": "canary_string", "validation_reason": "ok"}
+                        return {
+                            "pass": True,
+                            "payload_class": "canary_string",
+                            "validation_reason": "ok",
+                        }
 
-            tools = {"validate_payload": Tools.validate_payload}
+            tools = {"validate_payload": Tools.validate_payload}  # noqa: RUF012
 
         agent = PoCEngineerAgent(mcp_servers={"exploit-proof": MockExploitProofMCP()})
-        result = await agent.execute({
-            "hypothesis": {"alert_id": "a1"},
-            "cwe": "CWE-89",
-            "hypothesis_id": "h1",
-        })
+        result = await agent.execute(
+            {
+                "hypothesis": {"alert_id": "a1"},
+                "cwe": "CWE-89",
+                "hypothesis_id": "h1",
+            }
+        )
         assert result.success is True
         assert result.output["proof"]["validation_status"] == "passed"
 
@@ -310,23 +381,43 @@ class TestAgentIntegration:
     async def test_refuter_agent(self):
         """Test refuter agent."""
         agent = RefuterValidatorAgent(mcp_servers={})
-        result = await agent.execute({
-            "proof": {"result": "fired"},
-            "hypothesis": {},
-            "proof_id": "p1",
-        })
+        result = await agent.execute(
+            {
+                "proof": {"result": "fired"},
+                "hypothesis": {},
+                "proof_id": "p1",
+            }
+        )
         assert result.success is True
-        assert result.output["refutation"]["final_recommendation"] in ("CONFIRM", "REFUTE", "INCONCLUSIVE")
+        assert result.output["refutation"]["final_recommendation"] in (
+            "CONFIRM",
+            "REFUTE",
+            "INCONCLUSIVE",
+        )
 
     @pytest.mark.asyncio
     async def test_reporter_agent(self):
         """Test reporter agent."""
         agent = ReporterAgent(mcp_servers={})
-        result = await agent.execute({
-            "alert": {"id": "a1", "rule_id": "sql-injection", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "raw_severity": "high"},
-            "verdict": {"final_state": "proven", "verified_severity": "critical", "calibrated_confidence": 90, "scoring_explanation": "Test"},
-            "evidence": [],
-        })
+        result = await agent.execute(
+            {
+                "alert": {
+                    "id": "a1",
+                    "rule_id": "sql-injection",
+                    "cwe": "CWE-89",
+                    "file": "/app/a.py",
+                    "line_start": 10,
+                    "raw_severity": "high",
+                },
+                "verdict": {
+                    "final_state": "proven",
+                    "verified_severity": "critical",
+                    "calibrated_confidence": 90,
+                    "scoring_explanation": "Test",
+                },
+                "evidence": [],
+            }
+        )
         assert result.success is True
         assert result.output["report"]["cwe"] == "CWE-89"
         assert result.output["report"]["final_state"] == "proven"
@@ -338,21 +429,27 @@ class TestIngestionPipeline:
     def test_sarif_parser(self):
         """Test SARIF parsing."""
         sarif = {
-            "runs": [{
-                "tool": {"driver": {"name": "Semgrep"}},
-                "results": [{
-                    "ruleId": "python.sql.injection",
-                    "message": {"text": "SQL injection"},
-                    "level": "error",
-                    "locations": [{
-                        "physicalLocation": {
-                            "artifactLocation": {"uri": "/app/models.py"},
-                            "region": {"startLine": 42, "endLine": 45},
+            "runs": [
+                {
+                    "tool": {"driver": {"name": "Semgrep"}},
+                    "results": [
+                        {
+                            "ruleId": "python.sql.injection",
+                            "message": {"text": "SQL injection"},
+                            "level": "error",
+                            "locations": [
+                                {
+                                    "physicalLocation": {
+                                        "artifactLocation": {"uri": "/app/models.py"},
+                                        "region": {"startLine": 42, "endLine": 45},
+                                    }
+                                }
+                            ],
+                            "properties": {"tags": ["cwe:89"]},
                         }
-                    }],
-                    "properties": {"tags": ["cwe:89"]},
-                }]
-            }]
+                    ],
+                }
+            ]
         }
         alerts = SARIFParser.parse_sarif(sarif, "scan-1")
         assert len(alerts) == 1
@@ -362,8 +459,22 @@ class TestIngestionPipeline:
     def test_deduplication(self):
         """Test alert deduplication."""
         alerts = [
-            {"rule_id": "r1", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "line_end": 12, "raw_severity": "medium"},
-            {"rule_id": "r1", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "line_end": 12, "raw_severity": "critical"},
+            {
+                "rule_id": "r1",
+                "cwe": "CWE-89",
+                "file": "/app/a.py",
+                "line_start": 10,
+                "line_end": 12,
+                "raw_severity": "medium",
+            },
+            {
+                "rule_id": "r1",
+                "cwe": "CWE-89",
+                "file": "/app/a.py",
+                "line_start": 10,
+                "line_end": 12,
+                "raw_severity": "critical",
+            },
         ]
         result = DeduplicationEngine.deduplicate(alerts)
         assert len(result) == 1
@@ -390,10 +501,9 @@ class TestLLMProvider:
     @pytest.mark.asyncio
     async def test_mock_provider(self):
         """Test mock LLM provider."""
-        from app.llm_provider import MockProvider, LLMProviderConfig
+        from app.llm_provider import LLMProviderConfig, MockProvider
+
         provider = MockProvider(LLMProviderConfig(provider="mock", model="mock"))
-        response = await provider.complete([
-            {"role": "user", "content": "Hello"}
-        ])
+        response = await provider.complete([{"role": "user", "content": "Hello"}])
         assert response.provider == "mock"
         assert response.content is not None

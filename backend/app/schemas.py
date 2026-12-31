@@ -1,11 +1,11 @@
 """ProveIt-SAST API Schemas - Pydantic models for request/response validation."""
 
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Union
-from uuid import UUID
-from pydantic import BaseModel, Field, ConfigDict
 from enum import Enum
+from typing import Any
+from uuid import UUID
 
+from pydantic import BaseModel, ConfigDict, Field
 
 # =============================================================================
 # Enums
@@ -85,26 +85,26 @@ class UserRole(str, Enum):
 
 class ProjectBase(BaseModel):
     name: str = Field(..., min=1, max=255)
-    repo_url: Optional[str] = None
-    build_cmd: Optional[str] = None
-    scope_policy: Optional[Dict[str, Any]] = None
+    repo_url: str | None = None
+    build_cmd: str | None = None
+    scope_policy: dict[str, Any] | None = None
     owner_id: UUID
 
 
 class ProjectCreate(BaseModel):
     name: str = Field(..., min=1, max=255)
-    repo_url: Optional[str] = None
-    build_cmd: Optional[str] = None
-    scope_policy: Optional[Dict[str, Any]] = None
-    owner_id: Optional[UUID] = None
+    repo_url: str | None = None
+    build_cmd: str | None = None
+    scope_policy: dict[str, Any] | None = None
+    owner_id: UUID | None = None
 
 
 class ProjectUpdate(BaseModel):
-    name: Optional[str] = Field(None, min=1, max=255)
-    repo_url: Optional[str] = None
-    build_cmd: Optional[str] = None
-    scope_policy: Optional[Dict[str, Any]] = None
-    status: Optional[str] = None
+    name: str | None = Field(None, min=1, max=255)
+    repo_url: str | None = None
+    build_cmd: str | None = None
+    scope_policy: dict[str, Any] | None = None
+    status: str | None = None
 
 
 class ProjectResponse(ProjectBase):
@@ -133,9 +133,9 @@ class ScanRunCreate(ScanRunBase):
 class ScanRunResponse(ScanRunBase):
     id: UUID
     started_at: datetime
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
     status: ScanStatus
-    sarif_path: Optional[str] = None
+    sarif_path: str | None = None
     alert_count: int
     created_at: datetime
     updated_at: datetime
@@ -151,14 +151,14 @@ class AlertBase(BaseModel):
     scan_run_id: UUID
     project_id: UUID
     rule_id: str = Field(..., min=1, max=255)
-    cwe: Optional[str] = Field(None, max=20)
+    cwe: str | None = Field(None, max=20)
     file: str
     line_start: int
     line_end: int
     raw_severity: SeverityLevel
-    message: Optional[str] = None
-    data_flow_steps: Optional[List[Dict[str, Any]]] = None
-    dedup_group_id: Optional[UUID] = None
+    message: str | None = None
+    data_flow_steps: list[dict[str, Any]] | None = None
+    dedup_group_id: UUID | None = None
 
 
 class AlertCreate(AlertBase):
@@ -166,24 +166,24 @@ class AlertCreate(AlertBase):
 
 
 class AlertUpdate(BaseModel):
-    current_state: Optional[AlertState] = None
-    previous_state: Optional[AlertState] = None
-    assigned_agent: Optional[str] = None
-    processing_budget: Optional[int] = None
-    error_info: Optional[Dict[str, Any]] = None
-    final_verdict_id: Optional[UUID] = None
-    processing_timestamp: Optional[datetime] = None
+    current_state: AlertState | None = None
+    previous_state: AlertState | None = None
+    assigned_agent: str | None = None
+    processing_budget: int | None = None
+    error_info: dict[str, Any] | None = None
+    final_verdict_id: UUID | None = None
+    processing_timestamp: datetime | None = None
 
 
 class AlertResponse(AlertBase):
     id: UUID
     current_state: AlertState
-    previous_state: Optional[AlertState] = None
-    assigned_agent: Optional[str] = None
-    processing_budget: Optional[int] = None
-    error_info: Optional[Dict[str, Any]] = None
-    final_verdict_id: Optional[UUID] = None
-    processing_timestamp: Optional[datetime] = None
+    previous_state: AlertState | None = None
+    assigned_agent: str | None = None
+    processing_budget: int | None = None
+    error_info: dict[str, Any] | None = None
+    final_verdict_id: UUID | None = None
+    processing_timestamp: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -197,14 +197,14 @@ class AlertResponse(AlertBase):
 class HypothesisBase(BaseModel):
     alert_id: UUID
     project_id: UUID
-    entry_point: Optional[str] = None
-    path: Optional[List[Dict[str, Any]]] = None
-    required_inputs: Optional[List[Dict[str, Any]]] = None
-    candidate_bypasses: Optional[List[Dict[str, Any]]] = None
-    sanitizer_analysis: Optional[Dict[str, Any]] = None
-    authentication_requirements: Optional[List[Dict[str, Any]]] = None
-    reachability_status: Optional[str] = None
-    confidence: Optional[int] = Field(None, ge=0, le=100)
+    entry_point: str | None = None
+    path: list[dict[str, Any]] | None = None
+    required_inputs: list[dict[str, Any]] | None = None
+    candidate_bypasses: list[dict[str, Any]] | None = None
+    sanitizer_analysis: dict[str, Any] | None = None
+    authentication_requirements: list[dict[str, Any]] | None = None
+    reachability_status: str | None = None
+    confidence: int | None = Field(None, ge=0, le=100)
 
 
 class HypothesisCreate(HypothesisBase):
@@ -226,11 +226,11 @@ class HypothesisResponse(HypothesisBase):
 class BuildBase(BaseModel):
     project_id: UUID
     commit_sha: str = Field(..., min=1, max=64)
-    image_digest: Optional[str] = None
-    build_log_ref: Optional[str] = None
+    image_digest: str | None = None
+    build_log_ref: str | None = None
     status: ScanStatus = ScanStatus.PENDING
-    dockerfile_path: Optional[str] = None
-    buildpack_plan: Optional[Dict[str, Any]] = None
+    dockerfile_path: str | None = None
+    buildpack_plan: dict[str, Any] | None = None
 
 
 class BuildCreate(BuildBase):
@@ -253,13 +253,13 @@ class ProofBase(BaseModel):
     hypothesis_id: UUID
     build_id: UUID
     project_id: UUID
-    payload: Optional[Dict[str, Any]] = None
+    payload: dict[str, Any] | None = None
     mode: ProofMode
-    result: Optional[ProofResult] = None
-    transcript_ref: Optional[str] = None
-    sandbox_id: Optional[str] = None
-    validation_status: Optional[str] = None
-    safety_classification: Optional[str] = None
+    result: ProofResult | None = None
+    transcript_ref: str | None = None
+    sandbox_id: str | None = None
+    validation_status: str | None = None
+    safety_classification: str | None = None
 
 
 class ProofCreate(ProofBase):
@@ -268,8 +268,8 @@ class ProofCreate(ProofBase):
 
 class ProofResponse(ProofBase):
     id: UUID
-    execution_started_at: Optional[datetime] = None
-    execution_completed_at: Optional[datetime] = None
+    execution_started_at: datetime | None = None
+    execution_completed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -285,11 +285,11 @@ class RefutationBase(BaseModel):
     project_id: UUID
     verdict: RefutationVerdict
     reasoning: str = Field(..., min=1)
-    differential_test_result: Optional[Dict[str, Any]] = None
-    protection_analysis: Optional[Dict[str, Any]] = None
-    evidence_ref: Optional[str] = None
-    final_recommendation: Optional[str] = None
-    confidence: Optional[int] = Field(None, ge=0, le=100)
+    differential_test_result: dict[str, Any] | None = None
+    protection_analysis: dict[str, Any] | None = None
+    evidence_ref: str | None = None
+    final_recommendation: str | None = None
+    confidence: int | None = Field(None, ge=0, le=100)
 
 
 class RefutationCreate(RefutationBase):
@@ -312,13 +312,13 @@ class VerdictBase(BaseModel):
     alert_id: UUID
     project_id: UUID
     final_state: FinalVerdict
-    verified_severity: Optional[SeverityLevel] = None
-    calibrated_confidence: Optional[int] = Field(None, ge=0, le=100)
-    raw_confidence: Optional[int] = Field(None, ge=0, le=100)
-    scoring_explanation: Optional[str] = None
-    cwe_base_severity: Optional[SeverityLevel] = None
-    demonstrated_impact: Optional[Dict[str, Any]] = None
-    reachability_constraints: Optional[Dict[str, Any]] = None
+    verified_severity: SeverityLevel | None = None
+    calibrated_confidence: int | None = Field(None, ge=0, le=100)
+    raw_confidence: int | None = Field(None, ge=0, le=100)
+    scoring_explanation: str | None = None
+    cwe_base_severity: SeverityLevel | None = None
+    demonstrated_impact: dict[str, Any] | None = None
+    reachability_constraints: dict[str, Any] | None = None
 
 
 class VerdictCreate(VerdictBase):
@@ -344,7 +344,7 @@ class EvidenceBase(BaseModel):
     kind: EvidenceKind
     storage_path: str
     content_hash: str = Field(..., min=64, max=64)
-    size_bytes: Optional[int] = None
+    size_bytes: int | None = None
 
 
 class EvidenceCreate(EvidenceBase):
@@ -364,11 +364,11 @@ class EvidenceResponse(EvidenceBase):
 
 class ReportBase(BaseModel):
     project_id: UUID
-    alert_id: Optional[UUID] = None
+    alert_id: UUID | None = None
     markdown_body: str
-    executive_summary: Optional[str] = None
+    executive_summary: str | None = None
     verification_passed: bool = False
-    evidence_references: Optional[List[UUID]] = None
+    evidence_references: list[UUID] | None = None
 
 
 class ReportCreate(ReportBase):
@@ -390,10 +390,10 @@ class AuditLogBase(BaseModel):
     actor: str = Field(..., min=1, max=255)
     action: str = Field(..., min=1, max=100)
     target_table: str = Field(..., min=1, max=50)
-    target_id: Optional[UUID] = None
-    prev_hash: Optional[str] = None
+    target_id: UUID | None = None
+    prev_hash: str | None = None
     hash: str = Field(..., min=64, max=64)
-    details: Optional[Dict[str, Any]] = None
+    details: dict[str, Any] | None = None
 
 
 class AuditLogResponse(AuditLogBase):
@@ -409,8 +409,8 @@ class AuditLogResponse(AuditLogBase):
 
 class ScopePolicyBase(BaseModel):
     project_id: UUID
-    allowed_paths: Optional[List[str]] = None
-    forbidden_payload_classes: Optional[List[str]] = None
+    allowed_paths: list[str] | None = None
+    forbidden_payload_classes: list[str] | None = None
     max_proofs_per_run: int = Field(default=10, ge=1)
 
 
@@ -419,9 +419,9 @@ class ScopePolicyCreate(ScopePolicyBase):
 
 
 class ScopePolicyUpdate(BaseModel):
-    allowed_paths: Optional[List[str]] = None
-    forbidden_payload_classes: Optional[List[str]] = None
-    max_proofs_per_run: Optional[int] = Field(None, ge=1)
+    allowed_paths: list[str] | None = None
+    forbidden_payload_classes: list[str] | None = None
+    max_proofs_per_run: int | None = Field(None, ge=1)
 
 
 class ScopePolicyResponse(ScopePolicyBase):
@@ -442,9 +442,9 @@ class Token(BaseModel):
 
 
 class TokenData(BaseModel):
-    username: Optional[str] = None
-    user_id: Optional[UUID] = None
-    role: Optional[UserRole] = None
+    username: str | None = None
+    user_id: UUID | None = None
+    role: UserRole | None = None
 
 
 class UserLogin(BaseModel):
@@ -489,13 +489,13 @@ class StateTransition(BaseModel):
     from_state: AlertState
     to_state: AlertState
     actor: str
-    details: Optional[Dict[str, Any]] = None
+    details: dict[str, Any] | None = None
 
 
 class OrchestrationRequest(BaseModel):
     alert_id: UUID
     action: AgentAction
-    budget: Optional[int] = None
+    budget: int | None = None
 
 
 class OrchestrationResponse(BaseModel):
@@ -504,7 +504,7 @@ class OrchestrationResponse(BaseModel):
     current_state: AlertState
     success: bool
     message: str
-    evidence_ids: List[UUID] = []
+    evidence_ids: list[UUID] = []
 
 
 # =============================================================================
@@ -521,15 +521,15 @@ class AnalyticsSummary(BaseModel):
     average_proof_cost: float
     total_tokens: int
     total_compute_seconds: float
-    verdict_distribution: Dict[str, int]
-    severity_distribution: Dict[str, int]
-    cwe_distribution: Dict[str, int]
+    verdict_distribution: dict[str, int]
+    severity_distribution: dict[str, int]
+    cwe_distribution: dict[str, int]
 
 
 class CalibrationMetrics(BaseModel):
     expected_calibration_error: float
     brier_score: float
-    reliability_diagram_data: List[Dict[str, Any]]
+    reliability_diagram_data: list[dict[str, Any]]
 
 
 # =============================================================================
@@ -538,5 +538,5 @@ class CalibrationMetrics(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: str
-    detail: Optional[str] = None
+    detail: str | None = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)

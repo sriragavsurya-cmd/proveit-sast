@@ -1,7 +1,8 @@
 """ProveIt-SAST PoC Engineer Agent - generates safe proof-of-concept artifacts."""
 
-from typing import Dict, Any
-from agents.base_agent import BaseAgent, AgentResult
+from typing import Any
+
+from agents.base_agent import AgentResult, BaseAgent
 
 
 class PoCEngineerAgent(BaseAgent):
@@ -22,11 +23,13 @@ Supported vulnerability classes: SQL Injection, XSS, Command Injection, Path Tra
 
 Output must be valid JSON matching the expected schema."""
 
-    def __init__(self, mcp_servers: Dict[str, Any], token_budget: int = 8000, max_steps: int = 10):
+    def __init__(
+        self, mcp_servers: dict[str, Any], token_budget: int = 8000, max_steps: int = 10
+    ):
         super().__init__("poc_engineer", mcp_servers, token_budget, max_steps)
         self.allowed_mcp_servers = ["exploit-proof"]  # validate_payload only (dry_run)
 
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         hypothesis = input_data.get("hypothesis", {})
         cwe = input_data.get("cwe", "unknown")
 
@@ -35,11 +38,15 @@ Output must be valid JSON matching the expected schema."""
 
         # Validate payload via exploit-proof-mcp (dry_run mode)
         try:
-            validation = await self._call_mcp("exploit-proof", "validate_payload", {
-                "payload": proof,
-                "mode": "dry_run",
-            })
-        except Exception as e:
+            validation = await self._call_mcp(
+                "exploit-proof",
+                "validate_payload",
+                {
+                    "payload": proof,
+                    "mode": "dry_run",
+                },
+            )
+        except Exception as e:  # noqa: BLE001 — external MCP call failures must not break PoC generation
             validation = {"pass": False, "validation_reason": str(e)}
 
         proof_result = {
@@ -64,7 +71,7 @@ Output must be valid JSON matching the expected schema."""
             step_count=self._steps_used,
         )
 
-    def _generate_proof(self, hypothesis: Dict[str, Any], cwe: str) -> Dict[str, Any]:
+    def _generate_proof(self, hypothesis: dict[str, Any], cwe: str) -> dict[str, Any]:
         """Generate a non-destructive proof based on CWE class."""
         proofs = {
             "CWE-89": {  # SQL Injection
@@ -108,11 +115,14 @@ Output must be valid JSON matching the expected schema."""
                 "indicators": ["Location header contains proveit-canary.evil.com"],
             },
         }
-        return proofs.get(cwe, {
-            "type": "http",
-            "method": "GET",
-            "path": "/",
-            "params": {"test": "proveit-canary-default"},
-            "expected_behavior": "Canary detected",
-            "indicators": ["proveit-canary in response"],
-        })
+        return proofs.get(
+            cwe,
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/",
+                "params": {"test": "proveit-canary-default"},
+                "expected_behavior": "Canary detected",
+                "indicators": ["proveit-canary in response"],
+            },
+        )

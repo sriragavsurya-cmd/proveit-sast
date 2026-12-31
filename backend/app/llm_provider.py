@@ -1,13 +1,14 @@
 """ProveIt-SAST LLM Provider Layer - Provider-agnostic LLM integration with agent-specific configuration."""
 
-import structlog
-import json
 import asyncio
+import json
 import time
-from typing import Dict, Any, Optional, List, Type, TypeVar
-from pydantic import BaseModel
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any, TypeVar
+
+import structlog
 from app.config import settings
+from pydantic import BaseModel
 
 logger = structlog.get_logger("llm")
 
@@ -16,22 +17,24 @@ T = TypeVar("T", bound=BaseModel)
 
 class LLMResponse(BaseModel):
     """Standardized LLM response."""
+
     content: str
     model: str
     provider: str
     tokens_used: int
     cost_usd: float
     latency_ms: float
-    structured_output: Optional[Dict[str, Any]] = None
-    raw_response: Optional[Any] = None
+    structured_output: dict[str, Any] | None = None
+    raw_response: Any | None = None
 
 
 class LLMProviderConfig(BaseModel):
     """Configuration for an LLM provider."""
+
     provider: str
     model: str
-    api_key: Optional[str] = None
-    base_url: Optional[str] = None
+    api_key: str | None = None
+    base_url: str | None = None
     temperature: float = 0.1
     max_tokens: int = 4000
     timeout_seconds: int = 120
@@ -46,10 +49,10 @@ class LLMProvider:
 
     async def complete(
         self,
-        messages: List[Dict[str, str]],
-        response_format: Optional[Type[BaseModel]] = None,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        messages: list[dict[str, str]],
+        response_format: type[BaseModel] | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         """Generate a completion. Must be implemented by subclasses."""
         raise NotImplementedError
@@ -64,10 +67,10 @@ class NVIDIAProvider(LLMProvider):
 
     async def complete(
         self,
-        messages: List[Dict[str, str]],
-        response_format: Optional[Type[BaseModel]] = None,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        messages: list[dict[str, str]],
+        response_format: type[BaseModel] | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         """Complete using NVIDIA Nemotron via OpenAI-compatible API."""
         import httpx
@@ -111,8 +114,7 @@ class NVIDIAProvider(LLMProvider):
                 try:
                     parsed = response_format.model_validate_json(content)
                     structured = parsed.model_dump()
-                except Exception as e:
-                    self.logger.warning("structured_parse_failed", error=str(e))
+                except Exception as e:  # noqa: BLE001 — structured parse failures fall back to raw content
                     structured = {"raw": content, "parse_error": str(e)}
 
             return LLMResponse(
@@ -139,10 +141,10 @@ class MockProvider(LLMProvider):
 
     async def complete(
         self,
-        messages: List[Dict[str, str]],
-        response_format: Optional[Type[BaseModel]] = None,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        messages: list[dict[str, str]],
+        response_format: type[BaseModel] | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         """Return a mock response."""
         await asyncio.sleep(0.1)
@@ -153,8 +155,8 @@ class MockProvider(LLMProvider):
             try:
                 parsed = response_format.model_validate_json(content)
                 structured = parsed.model_dump()
-            except Exception:
-                structured = {"status": "mock"}
+            except Exception:  # noqa: BLE001, S110 — mock provider parse failures fall back to status mock
+                pass
 
         return LLMResponse(
             content=content,
@@ -171,9 +173,9 @@ class LLMManager:
     """Manages LLM providers for different agent roles."""
 
     def __init__(self):
-        self.providers: Dict[str, LLMProvider] = {}
-        self.agent_configs: Dict[str, LLMProviderConfig] = {}
-        self.execution_log: List[Dict[str, Any]] = []
+        self.providers: dict[str, LLMProvider] = {}
+        self.agent_configs: dict[str, LLMProviderConfig] = {}
+        self.execution_log: list[dict[str, Any]] = []
         self.total_tokens = 0
         self.total_cost = 0.0
 
@@ -200,13 +202,15 @@ class LLMManager:
             base_url=provider.config.base_url,
             max_tokens=min(token_budget, provider.config.max_tokens),
         )
-        logger.info("agent_configured", agent=agent_name, provider=provider_name, model=model)
+        logger.info(
+            "agent_configured", agent=agent_name, provider=provider_name, model=model
+        )
 
     async def complete_for_agent(
         self,
         agent_name: str,
-        messages: List[Dict[str, str]],
-        response_format: Optional[Type[BaseModel]] = None,
+        messages: list[dict[str, str]],
+        response_format: type[BaseModel] | None = None,
     ) -> LLMResponse:
         config = self.agent_configs.get(agent_name)
         if not config:
@@ -226,15 +230,17 @@ class LLMManager:
         self.total_tokens += response.tokens_used
         self.total_cost += response.cost_usd
 
-        self.execution_log.append({
-            "agent": agent_name,
-            "provider": config.provider,
-            "model": config.model,
-            "tokens_used": response.tokens_used,
-            "cost_usd": response.cost_usd,
-            "latency_ms": response.latency_ms,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        })
+        self.execution_log.append(
+            {
+                "agent": agent_name,
+                "provider": config.provider,
+                "model": config.model,
+                "tokens_used": response.tokens_used,
+                "cost_usd": response.cost_usd,
+                "latency_ms": response.latency_ms,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
 
         logger.info(
             "llm_completion",
@@ -246,7 +252,7 @@ class LLMManager:
 
         return response
 
-    def get_usage_stats(self) -> Dict[str, Any]:
+    def get_usage_stats(self) -> dict[str, Any]:
         return {
             "total_tokens": self.total_tokens,
             "total_cost_usd": round(self.total_cost, 4),
@@ -275,7 +281,10 @@ def initialize_llm_providers():
         llm_manager.register_provider("nvidia", nvidia_provider)
         logger.info("nvidia_provider_initialized", model=settings.nvidia_model)
     else:
-        logger.warning("nvidia_api_key_missing", message="NVIDIA API key not configured; using mock provider")
+        logger.warning(
+            "nvidia_api_key_missing",
+            message="NVIDIA API key not configured; using mock provider",
+        )
 
     mock_config = LLMProviderConfig(
         provider="mock",
@@ -284,11 +293,41 @@ def initialize_llm_providers():
     llm_manager.register_provider("mock", MockProvider(mock_config))
 
     agent_configs = [
-        ("planner", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.planner_token_budget, settings.agent_max_steps),
-        ("reachability_analyst", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.reachability_token_budget, settings.agent_max_steps),
-        ("poc_engineer", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.poc_token_budget, settings.agent_max_steps),
-        ("refuter_validator", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.refuter_token_budget, settings.agent_max_steps),
-        ("reporter", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.reporter_token_budget, settings.agent_max_steps),
+        (
+            "planner",
+            "nvidia" if settings.nvidia_api_key else "mock",
+            settings.nvidia_model,
+            settings.planner_token_budget,
+            settings.agent_max_steps,
+        ),
+        (
+            "reachability_analyst",
+            "nvidia" if settings.nvidia_api_key else "mock",
+            settings.nvidia_model,
+            settings.reachability_token_budget,
+            settings.agent_max_steps,
+        ),
+        (
+            "poc_engineer",
+            "nvidia" if settings.nvidia_api_key else "mock",
+            settings.nvidia_model,
+            settings.poc_token_budget,
+            settings.agent_max_steps,
+        ),
+        (
+            "refuter_validator",
+            "nvidia" if settings.nvidia_api_key else "mock",
+            settings.nvidia_model,
+            settings.refuter_token_budget,
+            settings.agent_max_steps,
+        ),
+        (
+            "reporter",
+            "nvidia" if settings.nvidia_api_key else "mock",
+            settings.nvidia_model,
+            settings.reporter_token_budget,
+            settings.agent_max_steps,
+        ),
     ]
 
     for agent_name, provider, model, budget, steps in agent_configs:

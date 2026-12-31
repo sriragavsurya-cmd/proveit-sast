@@ -1,14 +1,16 @@
 """ProveIt-SAST sandbox-run-mcp - Docker Container Runtime MCP Server."""
 
-import json
-import structlog
 import uuid
-from typing import Dict, Any, List, Optional
+from datetime import UTC, datetime
+from typing import Any
+
+import structlog
+
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.sandbox-run")
 
-active_sandboxes: Dict[str, Dict[str, Any]] = {}
+active_sandboxes: dict[str, dict[str, Any]] = {}
 
 
 def create_sandbox_run_mcp() -> MCPServer:
@@ -16,13 +18,18 @@ def create_sandbox_run_mcp() -> MCPServer:
     server = MCPServer(name="sandbox-run-mcp", port=8103)
 
     # Tool: start_sandbox
-    async def start_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def start_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         image_digest = params.get("image_digest")
         cpu_limit = params.get("cpu_limit", "1.0")
         memory_limit = params.get("memory_limit", "512m")
         timeout = params.get("timeout_seconds", 120)
 
-        logger.info("start_sandbox", image_digest=image_digest, cpu_limit=cpu_limit, memory_limit=memory_limit)
+        logger.info(
+            "start_sandbox",
+            image_digest=image_digest,
+            cpu_limit=cpu_limit,
+            memory_limit=memory_limit,
+        )
 
         sandbox_id = str(uuid.uuid4())
         active_sandboxes[sandbox_id] = {
@@ -32,7 +39,7 @@ def create_sandbox_run_mcp() -> MCPServer:
             "cpu_limit": cpu_limit,
             "memory_limit": memory_limit,
             "timeout_seconds": timeout,
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "processes": [],
             "logs": [],
         }
@@ -50,10 +57,16 @@ def create_sandbox_run_mcp() -> MCPServer:
         input_schema={
             "type": "object",
             "properties": {
-                "image_digest": {"type": "string", "description": "Docker image digest"},
+                "image_digest": {
+                    "type": "string",
+                    "description": "Docker image digest",
+                },
                 "cpu_limit": {"type": "string", "description": "CPU limit"},
                 "memory_limit": {"type": "string", "description": "Memory limit"},
-                "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds"},
+                "timeout_seconds": {
+                    "type": "integer",
+                    "description": "Execution timeout in seconds",
+                },
             },
             "required": ["image_digest"],
         },
@@ -61,7 +74,7 @@ def create_sandbox_run_mcp() -> MCPServer:
     )
 
     # Tool: stop_sandbox
-    async def stop_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def stop_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         sandbox_id = params.get("sandbox_id")
 
         logger.info("stop_sandbox", sandbox_id=sandbox_id)
@@ -90,7 +103,7 @@ def create_sandbox_run_mcp() -> MCPServer:
     )
 
     # Tool: inspect_sandbox
-    async def inspect_sandbox_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def inspect_sandbox_handler(params: dict[str, Any]) -> dict[str, Any]:
         sandbox_id = params.get("sandbox_id")
 
         logger.info("inspect_sandbox", sandbox_id=sandbox_id)
@@ -126,5 +139,3 @@ def create_sandbox_run_mcp() -> MCPServer:
 
 sandbox_run_mcp = create_sandbox_run_mcp()
 app = sandbox_run_mcp.app
-
-from datetime import datetime

@@ -1,13 +1,14 @@
 """ProveIt-SAST sandbox-build-mcp - Docker Image Build MCP Server."""
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "backend")))
 
-import json
-import structlog
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any
+
+import structlog
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.sandbox-build")
@@ -18,7 +19,7 @@ def create_sandbox_build_mcp() -> MCPServer:
     server = MCPServer(name="sandbox-build-mcp", port=8102)
 
     # Tool: resolve_build
-    async def resolve_build_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def resolve_build_handler(params: dict[str, Any]) -> dict[str, Any]:
         project_id = params.get("project_id")
         commit_sha = params.get("commit_sha")
 
@@ -48,14 +49,13 @@ def create_sandbox_build_mcp() -> MCPServer:
     )
 
     # Tool: build_image
-    async def build_image_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def build_image_handler(params: dict[str, Any]) -> dict[str, Any]:
         build_plan = params.get("build_plan", {})
         commit_sha = params.get("commit_sha")
         project_id = params.get("project_id")
 
         logger.info("build_image", project_id=project_id, commit_sha=commit_sha)
 
-        import uuid
         image_digest = f"sha256:{uuid.uuid4().hex}"
 
         return {

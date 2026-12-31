@@ -1,39 +1,42 @@
 """ProveIt-SAST Workflow Integration - End-to-end pipeline orchestration."""
 
-import structlog
 import sys
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timezone
+from typing import Any, cast
 
+import structlog
 from app.database import database
-from app.llm_provider import llm_manager, initialize_llm_providers
-from app.services.services import ScoringService, BuildService, ProofExecutionService
+from app.llm_provider import initialize_llm_providers
 from app.services.calibration_engine import calibration_engine
 from app.services.ingestion_service import IngestionPipeline
+from app.services.services import BuildService, ProofExecutionService, ScoringService
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if _REPO_ROOT.exists() and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+# Agent classes — populated by import below; None if agents package unavailable
+PlannerAgent: Any = None
+ReachabilityAnalystAgent: Any = None
+PoCEngineerAgent: Any = None
+RefuterValidatorAgent: Any = None
+ReporterAgent: Any = None
+MCPServer: Any = None
+
 try:
-    from agents.agents import (
-        PlannerAgent,
-        ReachabilityAnalystAgent,
-        PoCEngineerAgent,
-        RefuterValidatorAgent,
-        ReporterAgent,
-    )
-    from mcp_servers.base import MCPServer
+    import agents.agents as _agents_module
+    import mcp_servers.base as _mcp_servers_module
+
+    PlannerAgent = _agents_module.PlannerAgent
+    PoCEngineerAgent = _agents_module.PoCEngineerAgent
+    ReachabilityAnalystAgent = _agents_module.ReachabilityAnalystAgent
+    RefuterValidatorAgent = _agents_module.RefuterValidatorAgent
+    ReporterAgent = _agents_module.ReporterAgent
+    MCPServer = _mcp_servers_module.MCPServer
     _AGENTS_AVAILABLE = True
 except ImportError:
-    PlannerAgent = None
-    ReachabilityAnalystAgent = None
-    PoCEngineerAgent = None
-    RefuterValidatorAgent = None
-    ReporterAgent = None
-    MCPServer = Any
     _AGENTS_AVAILABLE = False
 
 logger = structlog.get_logger("workflow")
@@ -52,14 +55,22 @@ STATE_TRANSITIONS = {
     ("unknown", "report"): "unknown",
 }
 
-VALID_STATES = {"new", "hypothesizing", "building", "proving", "proven", "refuted", "unknown"}
+VALID_STATES = {
+    "new",
+    "hypothesizing",
+    "building",
+    "proving",
+    "proven",
+    "refuted",
+    "unknown",
+}
 
 
 class ProveItSASTWorkflow:
     """End-to-end workflow orchestrator for ProveIt-SAST."""
 
     def __init__(self):
-        self.mcp_servers: Dict[str, MCPServer] = {}
+        self.mcp_servers: dict[str, MCPServer] = {}
         self.scoring_service = ScoringService()
         self.build_service = BuildService()
         self.proof_service = ProofExecutionService()
@@ -91,7 +102,9 @@ class ProveItSASTWorkflow:
                 "Agent orchestration packages ('agents', 'mcp_servers') are not available in this deployment."
             )
         self.planner = PlannerAgent(mcp_servers={})
-        self.reachability_analyst = ReachabilityAnalystAgent(mcp_servers=self.mcp_servers)
+        self.reachability_analyst = ReachabilityAnalystAgent(
+            mcp_servers=self.mcp_servers
+        )
         self.poc_engineer = PoCEngineerAgent(mcp_servers=self.mcp_servers)
         self.refuter_validator = RefuterValidatorAgent(mcp_servers=self.mcp_servers)
         self.reporter = ReporterAgent(mcp_servers=self.mcp_servers)
@@ -106,7 +119,7 @@ class ProveItSASTWorkflow:
         line_number: int,
         raw_severity: str,
         rule_id: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Process a single alert through the complete pipeline.
 
         INGEST → HYPOTHESIZE → BUILD → PROVE/REFUTE → SCORE → REPORT
@@ -116,7 +129,7 @@ class ProveItSASTWorkflow:
             self._create_agents()
 
         workflow_id = str(uuid.uuid4())
-        steps = []
+        steps: list[dict[str, Any]] = []
 
         logger.info("workflow_started", workflow_id=workflow_id, alert_id=alert_id)
 
@@ -126,35 +139,43 @@ class ProveItSASTWorkflow:
         steps.append({"step": "HYPOTHESIZE", "status": "in_progress"})
 
         # Build call graph
-        cg_result = await self._call_mcp("sast", "build_callgraph", {
-            "project_id": project_id,
-            "commit_sha": commit_sha,
-            "language": "python",
-        })
+        cg_result = await self._call_mcp(
+            "sast",
+            "build_callgraph",
+            {
+                "project_id": project_id,
+                "commit_sha": commit_sha,
+                "language": "python",
+            },
+        )
         callgraph_ref = cg_result.get("callgraph_ref")
 
         # Run reachability analysis
-        reach_result = await self.reachability_analyst.execute({
-            "alert": {
-                "id": alert_id,
-                "file": file_path,
-                "line_start": line_number,
-                "cwe": cwe,
-                "raw_severity": raw_severity,
-            },
-            "callgraph_ref": callgraph_ref,
-            "hypothesis_id": str(uuid.uuid4()),
-        })
+        reach_result = await self.reachability_analyst.execute(
+            {
+                "alert": {
+                    "id": alert_id,
+                    "file": file_path,
+                    "line_start": line_number,
+                    "cwe": cwe,
+                    "raw_severity": raw_severity,
+                },
+                "callgraph_ref": callgraph_ref,
+                "hypothesis_id": str(uuid.uuid4()),
+            }
+        )
 
         hypothesis = reach_result.output["hypothesis"]
         reachable = reach_result.output["reachable"]
 
-        steps.append({
-            "step": "HYPOTHESIZE",
-            "status": "completed",
-            "reachable": reachable,
-            "confidence": reach_result.confidence,
-        })
+        steps.append(
+            {
+                "step": "HYPOTHESIZE",
+                "status": "completed",
+                "reachable": reachable,
+                "confidence": reach_result.confidence,
+            }
+        )
 
         if not reachable:
             # Unreachable → Refuted immediately
@@ -167,30 +188,44 @@ class ProveItSASTWorkflow:
                 reasoning="Sink is unreachable from any external input",
                 cwe_base_severity=raw_severity,
             )
-            steps.append({"step": "VERDICT", "status": "completed", "final_state": "refuted"})
-            return self._workflow_result(workflow_id, alert_id, "refuted", steps, hypothesis)
+            steps.append(
+                {"step": "VERDICT", "status": "completed", "final_state": "refuted"}
+            )
+            return self._workflow_result(
+                workflow_id, alert_id, "refuted", steps, hypothesis
+            )
 
         # =====================================================================
         # STEP 2: BUILD (Sandbox Build)
         # =====================================================================
         steps.append({"step": "BUILD", "status": "in_progress"})
 
-        build_plan = await self._call_mcp("sandbox-build", "resolve_build", {
-            "project_id": project_id,
-            "commit_sha": commit_sha,
-        })
-        build_result = await self._call_mcp("sandbox-build", "build_image", {
-            "build_plan": build_plan,
-            "commit_sha": commit_sha,
-            "project_id": project_id,
-        })
+        build_plan = await self._call_mcp(
+            "sandbox-build",
+            "resolve_build",
+            {
+                "project_id": project_id,
+                "commit_sha": commit_sha,
+            },
+        )
+        build_result = await self._call_mcp(
+            "sandbox-build",
+            "build_image",
+            {
+                "build_plan": build_plan,
+                "commit_sha": commit_sha,
+                "project_id": project_id,
+            },
+        )
         image_digest = build_result.get("image_digest")
 
-        steps.append({
-            "step": "BUILD",
-            "status": "completed",
-            "image_digest": image_digest,
-        })
+        steps.append(
+            {
+                "step": "BUILD",
+                "status": "completed",
+                "image_digest": image_digest,
+            }
+        )
 
         # =====================================================================
         # STEP 3: PROVE (PoC Engineer + Sandbox Execution)
@@ -198,11 +233,13 @@ class ProveItSASTWorkflow:
         steps.append({"step": "PROVE", "status": "in_progress"})
 
         # Generate PoC
-        poc_result = await self.poc_engineer.execute({
-            "hypothesis": hypothesis,
-            "cwe": cwe,
-            "hypothesis_id": hypothesis.get("alert_id"),
-        })
+        poc_result = await self.poc_engineer.execute(
+            {
+                "hypothesis": hypothesis,
+                "cwe": cwe,
+                "hypothesis_id": hypothesis.get("alert_id"),
+            }
+        )
 
         if not poc_result.success:
             # PoC generation failed → Unknown
@@ -215,64 +252,86 @@ class ProveItSASTWorkflow:
                 reasoning="Proof generation failed validation",
                 cwe_base_severity=raw_severity,
             )
-            steps.append({"step": "PROVE", "status": "failed", "reason": "PoC validation failed"})
-            return self._workflow_result(workflow_id, alert_id, "unknown", steps, hypothesis)
+            steps.append(
+                {"step": "PROVE", "status": "failed", "reason": "PoC validation failed"}
+            )
+            return self._workflow_result(
+                workflow_id, alert_id, "unknown", steps, hypothesis
+            )
 
         proof = poc_result.output["proof"]
 
         # Start sandbox and execute proof
-        sandbox_result = await self._call_mcp("sandbox-run", "start_sandbox", {
-            "image_digest": image_digest,
-            "cpu_limit": "1.0",
-            "memory_limit": "512m",
-            "timeout_seconds": 120,
-        })
+        sandbox_result = await self._call_mcp(
+            "sandbox-run",
+            "start_sandbox",
+            {
+                "image_digest": image_digest,
+                "cpu_limit": "1.0",
+                "memory_limit": "512m",
+                "timeout_seconds": 120,
+            },
+        )
         sandbox_id = sandbox_result.get("sandbox_id")
 
         # Execute proof
-        exec_result = await self._call_mcp("exploit-proof", "execute_proof", {
-            "sandbox_id": sandbox_id,
-            "payload": proof["request_or_input"],
-            "mode": "verify",
-        })
+        exec_result = await self._call_mcp(
+            "exploit-proof",
+            "execute_proof",
+            {
+                "sandbox_id": sandbox_id,
+                "payload": proof["request_or_input"],
+                "mode": "verify",
+            },
+        )
 
         # Stop sandbox
-        await self._call_mcp("sandbox-run", "stop_sandbox", {
-            "sandbox_id": sandbox_id,
-        })
+        await self._call_mcp(
+            "sandbox-run",
+            "stop_sandbox",
+            {
+                "sandbox_id": sandbox_id,
+            },
+        )
 
         proof_result_data = exec_result
         proof_fired = proof_result_data.get("result") == "fired"
 
-        steps.append({
-            "step": "PROVE",
-            "status": "completed",
-            "proof_fired": proof_fired,
-            "confidence": poc_result.confidence,
-        })
+        steps.append(
+            {
+                "step": "PROVE",
+                "status": "completed",
+                "proof_fired": proof_fired,
+                "confidence": poc_result.confidence,
+            }
+        )
 
         # =====================================================================
         # STEP 4: REFUTE (Refuter/Validator)
         # =====================================================================
         steps.append({"step": "REFUTE", "status": "in_progress"})
 
-        refute_result = await self.refuter_validator.execute({
-            "proof": {
-                "result": "fired" if proof_fired else "not_fired",
-            },
-            "hypothesis": hypothesis,
-            "proof_id": str(uuid.uuid4()),
-        })
+        refute_result = await self.refuter_validator.execute(
+            {
+                "proof": {
+                    "result": "fired" if proof_fired else "not_fired",
+                },
+                "hypothesis": hypothesis,
+                "proof_id": str(uuid.uuid4()),
+            }
+        )
 
         refutation = refute_result.output["refutation"]
         recommendation = refutation["final_recommendation"]
 
-        steps.append({
-            "step": "REFUTE",
-            "status": "completed",
-            "recommendation": recommendation,
-            "confidence": refute_result.confidence,
-        })
+        steps.append(
+            {
+                "step": "REFUTE",
+                "status": "completed",
+                "recommendation": recommendation,
+                "confidence": refute_result.confidence,
+            }
+        )
 
         # =====================================================================
         # STEP 5: SCORE (Scoring Service + Calibration)
@@ -290,7 +349,10 @@ class ProveItSASTWorkflow:
         # Compute verified severity
         severity_result = self.scoring_service.compute_verified_severity(
             cwe_base_severity=raw_severity,
-            demonstrated_impact={"command_executed": proof_fired, "data_read": proof_fired},
+            demonstrated_impact={
+                "command_executed": proof_fired,
+                "data_read": proof_fired,
+            },
             reachability_constraints={"authentication_required": False},
         )
 
@@ -310,48 +372,67 @@ class ProveItSASTWorkflow:
             calibrated_confidence=calibration_result["calibrated_confidence"],
         )
 
-        steps.append({
-            "step": "SCORE",
-            "status": "completed",
-            "final_state": final_state,
-            "verified_severity": severity_result["verified_severity"],
-            "calibrated_confidence": calibration_result["calibrated_confidence"],
-        })
+        steps.append(
+            {
+                "step": "SCORE",
+                "status": "completed",
+                "final_state": final_state,
+                "verified_severity": severity_result["verified_severity"],
+                "calibrated_confidence": calibration_result["calibrated_confidence"],
+            }
+        )
 
         # =====================================================================
         # STEP 6: REPORT (Reporter)
         # =====================================================================
         steps.append({"step": "REPORT", "status": "in_progress"})
 
-        report_result = await self.reporter.execute({
-            "alert": {
-                "id": alert_id,
-                "rule_id": rule_id,
-                "cwe": cwe,
-                "file": file_path,
-                "line_start": line_number,
-                "raw_severity": raw_severity,
-            },
-            "verdict": {
-                "final_state": final_state,
-                "verified_severity": severity_result["verified_severity"],
-                "calibrated_confidence": calibration_result["calibrated_confidence"],
-                "scoring_explanation": severity_result["explanation"],
-            },
-            "evidence": [],
-        })
+        report_result = await self.reporter.execute(
+            {
+                "alert": {
+                    "id": alert_id,
+                    "rule_id": rule_id,
+                    "cwe": cwe,
+                    "file": file_path,
+                    "line_start": line_number,
+                    "raw_severity": raw_severity,
+                },
+                "verdict": {
+                    "final_state": final_state,
+                    "verified_severity": severity_result["verified_severity"],
+                    "calibrated_confidence": calibration_result[
+                        "calibrated_confidence"
+                    ],
+                    "scoring_explanation": severity_result["explanation"],
+                },
+                "evidence": [],
+            }
+        )
 
-        steps.append({
-            "step": "REPORT",
-            "status": "completed",
-            "verification_passed": report_result.output.get("verification_passed", False),
-        })
+        steps.append(
+            {
+                "step": "REPORT",
+                "status": "completed",
+                "verification_passed": report_result.output.get(
+                    "verification_passed", False
+                ),
+            }
+        )
 
-        logger.info("workflow_completed", workflow_id=workflow_id, alert_id=alert_id, final_state=final_state)
+        logger.info(
+            "workflow_completed",
+            workflow_id=workflow_id,
+            alert_id=alert_id,
+            final_state=final_state,
+        )
 
-        return self._workflow_result(workflow_id, alert_id, final_state, steps, hypothesis, verdict)
+        return self._workflow_result(
+            workflow_id, alert_id, final_state, steps, hypothesis, verdict
+        )
 
-    async def _call_mcp(self, server_name: str, tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    async def _call_mcp(
+        self, server_name: str, tool_name: str, params: dict[str, Any]
+    ) -> dict[str, Any]:
         """Call an MCP server tool."""
         server = self.mcp_servers.get(server_name)
         if not server:
@@ -362,7 +443,7 @@ class ProveItSASTWorkflow:
         result = tool.handler(params)
         if hasattr(result, "__await__"):
             result = await result
-        return result
+        return cast("dict[str, Any]", result)
 
     async def _finalize_verdict(
         self,
@@ -373,9 +454,9 @@ class ProveItSASTWorkflow:
         confidence: int,
         reasoning: str,
         cwe_base_severity: str,
-        raw_confidence: Optional[int] = None,
-        calibrated_confidence: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        raw_confidence: int | None = None,
+        calibrated_confidence: int | None = None,
+    ) -> dict[str, Any]:
         """Persist a final verdict to the database."""
         verdict_id = str(uuid.uuid4())
         try:
@@ -407,9 +488,13 @@ class ProveItSASTWorkflow:
                 SET current_state = :final_state, updated_at = now(), final_verdict_id = :verdict_id
                 WHERE id = :alert_id
                 """,
-                values={"final_state": final_state, "verdict_id": verdict_id, "alert_id": alert_id},
+                values={
+                    "final_state": final_state,
+                    "verdict_id": verdict_id,
+                    "alert_id": alert_id,
+                },
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — DB persistence failure must not break the workflow
             logger.error("verdict_persistence_failed", error=str(e))
 
         return {
@@ -424,10 +509,10 @@ class ProveItSASTWorkflow:
         workflow_id: str,
         alert_id: str,
         final_state: str,
-        steps: List[Dict[str, Any]],
-        hypothesis: Dict[str, Any],
-        verdict: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        steps: list[dict[str, Any]],
+        hypothesis: dict[str, Any],
+        verdict: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Build the workflow result."""
         return {
             "workflow_id": workflow_id,
@@ -436,7 +521,7 @@ class ProveItSASTWorkflow:
             "steps": steps,
             "hypothesis": hypothesis,
             "verdict": verdict,
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
         }
 
     async def replay_proof(
@@ -444,7 +529,7 @@ class ProveItSASTWorkflow:
         alert_id: str,
         project_id: str,
         commit_sha: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Replay a proof against the current build to check if vulnerability is remediated."""
         logger.info("proof_replay_started", alert_id=alert_id, project_id=project_id)
         return {

@@ -1,25 +1,33 @@
 """Unit tests for ProveIt-SAST core components."""
 
 import pytest
-import json
-import hashlib
-import importlib
-from datetime import datetime
-from uuid import uuid4
+from app import schemas
 
 # Import modules to test
 from app.config import settings
-from app.logging import get_logger
-from app import schemas
-from app.services.ingestion_service import SARIFParser, DeduplicationEngine, SemgrepIntegration, CodeQLIntegration
-from app.services.services import ScoringService, BuildService, ProofExecutionService, ReachabilityService
-from agents.agents import PlannerAgent, ReachabilityAnalystAgent, PoCEngineerAgent, RefuterValidatorAgent, ReporterAgent
-from mcp_servers.base import MCPServer
+from app.services.ingestion_service import (
+    DeduplicationEngine,
+    SARIFParser,
+)
+from app.services.services import (
+    BuildService,
+    ReachabilityService,
+    ScoringService,
+)
 
+from agents.agents import (
+    PlannerAgent,
+    PoCEngineerAgent,
+    ReachabilityAnalystAgent,
+    RefuterValidatorAgent,
+    ReporterAgent,
+)
+from mcp_servers.base import MCPServer
 
 # =============================================================================
 # Configuration Tests
 # =============================================================================
+
 
 class TestConfiguration:
     """Test configuration loading."""
@@ -42,6 +50,7 @@ class TestConfiguration:
 # =============================================================================
 # SARIF Parser Tests
 # =============================================================================
+
 
 class TestSARIFParser:
     """Test SARIF parsing and normalization."""
@@ -122,20 +131,44 @@ class TestSARIFParser:
 # Deduplication Tests
 # =============================================================================
 
+
 class TestDeduplication:
     """Test alert deduplication."""
 
     def test_deduplicate_single_alert(self):
         """Test deduplication with a single alert."""
-        alerts = [{"rule_id": "rule-1", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "line_end": 12, "raw_severity": "high"}]
+        alerts = [
+            {
+                "rule_id": "rule-1",
+                "cwe": "CWE-89",
+                "file": "/app/a.py",
+                "line_start": 10,
+                "line_end": 12,
+                "raw_severity": "high",
+            }
+        ]
         result = DeduplicationEngine.deduplicate(alerts)
         assert len(result) == 1
 
     def test_deduplicate_merges_duplicates(self):
         """Test that duplicate alerts are merged."""
         alerts = [
-            {"rule_id": "rule-1", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "line_end": 12, "raw_severity": "medium"},
-            {"rule_id": "rule-1", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "line_end": 12, "raw_severity": "critical"},
+            {
+                "rule_id": "rule-1",
+                "cwe": "CWE-89",
+                "file": "/app/a.py",
+                "line_start": 10,
+                "line_end": 12,
+                "raw_severity": "medium",
+            },
+            {
+                "rule_id": "rule-1",
+                "cwe": "CWE-89",
+                "file": "/app/a.py",
+                "line_start": 10,
+                "line_end": 12,
+                "raw_severity": "critical",
+            },
         ]
         result = DeduplicationEngine.deduplicate(alerts)
         assert len(result) == 1
@@ -146,6 +179,7 @@ class TestDeduplication:
 # =============================================================================
 # Scoring Service Tests
 # =============================================================================
+
 
 class TestScoringService:
     """Test verified severity and confidence scoring."""
@@ -167,7 +201,10 @@ class TestScoringService:
         result = service.compute_verified_severity(
             cwe_base_severity="low",
             demonstrated_impact={},
-            reachability_constraints={"authentication_required": True, "configuration_required": True},
+            reachability_constraints={
+                "authentication_required": True,
+                "configuration_required": True,
+            },
         )
         assert result["verified_severity"] in ("low", "info")
 
@@ -192,6 +229,7 @@ class TestScoringService:
 # Payload Validation Tests
 # =============================================================================
 
+
 class TestPayloadValidation:
     """Test exploit-proof MCP payload validation."""
 
@@ -200,7 +238,10 @@ class TestPayloadValidation:
         """Load the exploit-proof module from file path (hyphenated dir name)."""
         import importlib.util
         import os
-        module_path = os.path.join(os.path.dirname(__file__), "..", "..", "docker", "exploit-proof", "main.py")
+
+        module_path = os.path.join(
+            os.path.dirname(__file__), "..", "..", "docker", "exploit-proof", "main.py"
+        )
         module_path = os.path.abspath(module_path)
         spec = importlib.util.spec_from_file_location("exploit_proof_main", module_path)
         mod = importlib.util.module_from_spec(spec)
@@ -236,19 +277,25 @@ class TestPayloadValidation:
 # Agent Tests
 # =============================================================================
 
+
 class TestPlannerAgent:
     """Test Planner agent."""
 
     def test_planner_prioritizes_alerts(self):
         """Test that planner prioritizes alerts by severity and CWE."""
         import asyncio
+
         agent = PlannerAgent(mcp_servers={})
-        result = asyncio.run(agent.execute({
-            "alerts": [
-                {"id": "alert-1", "cwe": "CWE-89", "raw_severity": "critical"},
-                {"id": "alert-2", "cwe": "CWE-601", "raw_severity": "low"},
-            ]
-        }))
+        result = asyncio.run(
+            agent.execute(
+                {
+                    "alerts": [
+                        {"id": "alert-1", "cwe": "CWE-89", "raw_severity": "critical"},
+                        {"id": "alert-2", "cwe": "CWE-601", "raw_severity": "low"},
+                    ]
+                }
+            )
+        )
         assert result.success is True
         assert len(result.output["prioritized_alerts"]) == 2
         # CWE-89 critical should be higher priority than CWE-601 low
@@ -261,11 +308,22 @@ class TestReachabilityAnalystAgent:
     def test_reachability_unreachable(self):
         """Test that unreachable sink produces unreachable status."""
         import asyncio
-        agent = ReachabilityAnalystAgent(mcp_servers={"sast": type("obj", (object,), {"tools": {}})()})
-        result = asyncio.run(agent.execute({
-            "alert": {"id": "alert-1", "file": "/app/dead.py", "line_start": 100},
-            "callgraph_ref": "cg-123",
-        }))
+
+        agent = ReachabilityAnalystAgent(
+            mcp_servers={"sast": type("obj", (object,), {"tools": {}})()}
+        )
+        result = asyncio.run(
+            agent.execute(
+                {
+                    "alert": {
+                        "id": "alert-1",
+                        "file": "/app/dead.py",
+                        "line_start": 100,
+                    },
+                    "callgraph_ref": "cg-123",
+                }
+            )
+        )
         assert result.success is True
         hypothesis = result.output["hypothesis"]
         assert hypothesis["reachability_status"] in ("reachable", "unreachable")
@@ -277,18 +335,33 @@ class TestPoCEngineerAgent:
     def test_poc_generation(self):
         """Test PoC generation for SQL injection."""
         import asyncio
+
         # Mock MCP server with validate_payload tool
         class MockTool:
             def __init__(self, handler):
                 self.handler = handler
+
         class MockMCP:
-            tools = {"validate_payload": MockTool(lambda p: {"pass": True, "payload_class": "canary_string", "validation_reason": "ok"})}
+            tools = {  # noqa: RUF012
+                "validate_payload": MockTool(
+                    lambda p: {
+                        "pass": True,
+                        "payload_class": "canary_string",
+                        "validation_reason": "ok",
+                    }
+                )
+            }
+
         agent = PoCEngineerAgent(mcp_servers={"exploit-proof": MockMCP()})
-        result = asyncio.run(agent.execute({
-            "hypothesis": {"alert_id": "alert-1"},
-            "cwe": "CWE-89",
-            "hypothesis_id": "hyp-1",
-        }))
+        result = asyncio.run(
+            agent.execute(
+                {
+                    "hypothesis": {"alert_id": "alert-1"},
+                    "cwe": "CWE-89",
+                    "hypothesis_id": "hyp-1",
+                }
+            )
+        )
         assert result.success is True
         proof = result.output["proof"]
         assert proof["proof_type"] == "http"
@@ -301,15 +374,24 @@ class TestRefuterValidatorAgent:
     def test_refuter_confirm(self):
         """Test refuter confirms a valid proof."""
         import asyncio
+
         agent = RefuterValidatorAgent(mcp_servers={})
-        result = asyncio.run(agent.execute({
-            "proof": {"result": "fired"},
-            "hypothesis": {},
-            "proof_id": "proof-1",
-        }))
+        result = asyncio.run(
+            agent.execute(
+                {
+                    "proof": {"result": "fired"},
+                    "hypothesis": {},
+                    "proof_id": "proof-1",
+                }
+            )
+        )
         assert result.success is True
         refutation = result.output["refutation"]
-        assert refutation["final_recommendation"] in ("CONFIRM", "REFUTE", "INCONCLUSIVE")
+        assert refutation["final_recommendation"] in (
+            "CONFIRM",
+            "REFUTE",
+            "INCONCLUSIVE",
+        )
 
 
 class TestReporterAgent:
@@ -318,12 +400,29 @@ class TestReporterAgent:
     def test_reporter_generates_report(self):
         """Test reporter generates evidence-backed report."""
         import asyncio
+
         agent = ReporterAgent(mcp_servers={})
-        result = asyncio.run(agent.execute({
-            "alert": {"id": "alert-1", "rule_id": "sql-injection", "cwe": "CWE-89", "file": "/app/a.py", "line_start": 10, "raw_severity": "high"},
-            "verdict": {"final_state": "proven", "verified_severity": "critical", "calibrated_confidence": 90, "scoring_explanation": "Test"},
-            "evidence": [],
-        }))
+        result = asyncio.run(
+            agent.execute(
+                {
+                    "alert": {
+                        "id": "alert-1",
+                        "rule_id": "sql-injection",
+                        "cwe": "CWE-89",
+                        "file": "/app/a.py",
+                        "line_start": 10,
+                        "raw_severity": "high",
+                    },
+                    "verdict": {
+                        "final_state": "proven",
+                        "verified_severity": "critical",
+                        "calibrated_confidence": 90,
+                        "scoring_explanation": "Test",
+                    },
+                    "evidence": [],
+                }
+            )
+        )
         assert result.success is True
         report = result.output["report"]
         assert report["cwe"] == "CWE-89"
@@ -333,6 +432,7 @@ class TestReporterAgent:
 # =============================================================================
 # MCP Base Tests
 # =============================================================================
+
 
 class TestMCPServer:
     """Test MCP server base class."""
@@ -359,6 +459,7 @@ class TestMCPServer:
 # Build Service Tests
 # =============================================================================
 
+
 class TestBuildService:
     """Test build service."""
 
@@ -373,6 +474,7 @@ class TestBuildService:
 # =============================================================================
 # Reachability Service Tests
 # =============================================================================
+
 
 class TestReachabilityService:
     """Test reachability service."""
@@ -411,12 +513,169 @@ class TestAPIORMBoundary:
     def test_audit_log_fields_not_in_other_schemas(self):
         """No response schema (except audit log itself) should expose audit_log.prev_hash or audit_log.hash."""
         from app import schemas as all_schemas
+
         for name in dir(all_schemas):
             obj = getattr(all_schemas, name)
-            if isinstance(obj, type) and issubclass(obj, all_schemas.BaseModel) and obj is not all_schemas.BaseModel:
+            if (
+                isinstance(obj, type)
+                and issubclass(obj, all_schemas.BaseModel)
+                and obj is not all_schemas.BaseModel
+            ):
                 # AuditLog schema legitimately has hash/prev_hash fields
                 if obj.__name__ in ("AuditLogBase", "AuditLogResponse", "AuditLog"):
                     continue
                 fields = set(obj.model_fields.keys())
                 assert "prev_hash" not in fields, f"{name} exposes prev_hash"
                 assert "hash" not in fields, f"{name} exposes hash"
+
+
+# =============================================================================
+# Project Routes Regression Tests
+# =============================================================================
+
+
+class TestProjectRoutesScopePolicy:
+    """Test that scope_policy is properly JSON-serialized before DB insert."""
+
+    def test_create_project_serializes_scope_policy(self):
+        """scope_policy dict must be serialized with json.dumps before DB insert,
+        otherwise asyncpg/DataError occurs on JSONB column."""
+        import json
+        from unittest.mock import patch
+        from uuid import UUID
+
+        from app import schemas
+        from app.api.routes_projects import create_project
+
+        captured_values = {}
+
+        async def mock_fetch_one(query, values=None):
+            captured_values.update(values or {})
+
+            class MockRow:
+                def __init__(self, d):
+                    self._d = d
+
+                def __getitem__(self, key):
+                    return self._d[key]
+
+                def keys(self):
+                    return self._d.keys()
+
+            return MockRow(
+                {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "name": "Test Project",
+                    "repo_url": "https://github.com/test/repo",
+                    "build_cmd": "echo hello",
+                    "scope_policy": captured_values.get("scope_policy"),
+                    "owner_id": captured_values.get("owner_id"),
+                    "status": "active",
+                    "created_at": "2024-01-01T00:00:00",
+                    "updated_at": "2024-01-01T00:00:00",
+                }
+            )
+
+        with patch("app.api.routes_projects.database.fetch_one", new=mock_fetch_one):
+            import asyncio
+
+            result = asyncio.run(
+                create_project(
+                    project=schemas.ProjectCreate(
+                        name="Test Project",
+                        repo_url="https://github.com/test/repo",
+                        build_cmd="echo hello",
+                        scope_policy={
+                            "allowed_paths": ["/var/www"],
+                            "forbidden_payload_classes": ["data_destructive"],
+                        },
+                        owner_id=UUID(int=1),
+                    ),
+                    current_user=schemas.TokenData(
+                        username="test",
+                        user_id=UUID(int=1),
+                        role=schemas.UserRole.SECURITY_ENGINEER,
+                    ),
+                )
+            )
+
+        # Verify scope_policy was serialized to a JSON string, not left as a dict
+        scope_policy_val = captured_values.get("scope_policy")
+        assert isinstance(scope_policy_val, str), (
+            f"scope_policy should be a JSON string, got {type(scope_policy_val)}"
+        )
+        # Verify it round-trips correctly
+        parsed = json.loads(scope_policy_val)
+        assert parsed == {
+            "allowed_paths": ["/var/www"],
+            "forbidden_payload_classes": ["data_destructive"],
+        }
+        assert result["name"] == "Test Project"
+
+    def test_update_project_serializes_scope_policy(self):
+        """scope_policy dict in UPDATE must also be json.dumps-serialized."""
+        import json
+        from unittest.mock import patch
+        from uuid import UUID
+
+        from app import schemas
+        from app.api.routes_projects import update_project
+
+        captured_values = {}
+
+        async def mock_fetch_one(query, values=None):
+            captured_values.update(values or {})
+
+            class MockRow:
+                def __init__(self, d):
+                    self._d = d
+
+                def __getitem__(self, key):
+                    return self._d[key]
+
+                def keys(self):
+                    return self._d.keys()
+
+            return MockRow(
+                {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "name": "Updated Project",
+                    "repo_url": "https://github.com/test/repo",
+                    "build_cmd": "echo hello",
+                    "scope_policy": captured_values.get("scope_policy"),
+                    "owner_id": "00000000-0000-0000-0000-000000000001",
+                    "status": "active",
+                    "created_at": "2024-01-01T00:00:00",
+                    "updated_at": "2024-01-01T00:00:00",
+                }
+            )
+
+        with patch("app.api.routes_projects.database.fetch_one", new=mock_fetch_one):
+            import asyncio
+
+            _result = asyncio.run(
+                update_project(
+                    project_id=UUID(int=1),
+                    project_update=schemas.ProjectUpdate(
+                        scope_policy={
+                            "allowed_paths": ["/src"],
+                            "forbidden_payload_classes": ["command_injection"],
+                        },
+                    ),
+                    current_user=schemas.TokenData(
+                        username="test",
+                        user_id=UUID(int=1),
+                        role=schemas.UserRole.SECURITY_ENGINEER,
+                    ),
+                )
+            )
+
+        scope_policy_val = captured_values.get("scope_policy")
+        assert isinstance(scope_policy_val, str), (
+            f"scope_policy should be a JSON string on update, got {type(scope_policy_val)}"
+        )
+        parsed = json.loads(scope_policy_val)
+        assert parsed == {
+            "allowed_paths": ["/src"],
+            "forbidden_payload_classes": ["command_injection"],
+        }

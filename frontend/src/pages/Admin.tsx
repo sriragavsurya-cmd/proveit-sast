@@ -1,35 +1,36 @@
-import { useState, useEffect } from 'react'
-import { api } from '@/services/api'
-import { ShieldAlert, Terminal, Database, Settings, RefreshCw } from 'lucide-react'
-
+import { useState, useEffect } from "react";
+import { api } from "@/services/api";
 export default function Admin() {
-  const [servers, setServers] = useState<any[]>([])
-  const [health, setHealth] = useState<Record<string, any>>({})
-  const [loading, setLoading] = useState(true)
+  const [servers, setServers] = useState<any[]>([]);
+  const [health, setHealth] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadAdmin()
-  }, [])
+    loadAdmin();
+  }, []);
 
   const loadAdmin = async () => {
     try {
-      const data = await api.getMCPServers()
-      const serverList = Array.isArray(data) ? data : (data.servers || [])
-      setServers(serverList)
+      const data = await api.getMCPServers();
+      const serverList = Array.isArray(data) ? data : data.servers || [];
+      setServers(serverList);
       serverList.forEach(async (s: any) => {
         try {
-          const h = await api.checkMCPHealth(s.name)
-          setHealth((prev) => ({ ...prev, [s.name]: h }))
+          const h = await api.checkMCPHealth(s.name);
+          setHealth((prev) => ({ ...prev, [s.name]: h }));
         } catch (e) {
-          setHealth((prev) => ({ ...prev, [s.name]: { status: false, error: String(e) } }))
+          setHealth((prev) => ({
+            ...prev,
+            [s.name]: { status: false, error: String(e) },
+          }));
         }
-      })
-      setLoading(false)
+      });
+      setLoading(false);
     } catch (err) {
-      console.error('Failed to load admin panel:', err)
-      setLoading(false)
+      console.error("Failed to load admin panel:", err);
+      setLoading(false);
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -37,13 +38,15 @@ export default function Admin() {
         <div className="loading-skeleton w-12 h-12 mb-4 rounded-full" />
         <p className="text-text-secondary">Loading admin panel…</p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-text-primary">Admin / Governance</h1>
+        <h1 className="text-xl font-bold text-text-primary">
+          Admin / Governance
+        </h1>
         <p className="text-text-muted">
           MCP server health, sandbox pool, scope policies, audit log
         </p>
@@ -56,10 +59,14 @@ export default function Admin() {
             <div key={s.name} className="p-4 rounded-lg border border-border">
               <div className="flex justify-between items-center mb-2">
                 <span className="font-medium text-text-primary">{s.name}</span>
-                <span className={`px-2 py-1 rounded text-xs font-bold ${
-                  health[s.name]?.status ? 'bg-verdict-proven-bg text-verdict-proven' : 'bg-verdict-refuted-bg text-verdict-refuted'
-                }`}>
-                  {health[s.name]?.status ? 'Healthy' : 'Unhealthy'}
+                <span
+                  className={`px-2 py-1 rounded text-xs font-bold ${
+                    health[s.name]?.status
+                      ? "bg-verdict-proven-bg text-verdict-proven"
+                      : "bg-verdict-refuted-bg text-verdict-refuted"
+                  }`}
+                >
+                  {health[s.name]?.status ? "Healthy" : "Unhealthy"}
                 </span>
               </div>
               <div className="text-xs text-text-muted">{s.url}</div>
@@ -73,8 +80,8 @@ export default function Admin() {
         <div className="scope-control">
           <span className="scope-control-label">Scope Policy Editor</span>
           <p className="text-sm text-text-secondary">
-            Edit allowed paths, forbidden payload classes, and max proofs per run.
-            This is a safety control — changes affect all proof execution.
+            Edit allowed paths, forbidden payload classes, and max proofs per
+            run. This is a safety control — changes affect all proof execution.
           </p>
           <div className="mt-4 flex gap-3">
             <button
@@ -102,18 +109,24 @@ export default function Admin() {
           </div>
           <div className="audit-entry verified">
             <span className="text-text-muted">planner</span>
-            <span className="ml-2 text-text-primary">Alert alert-001 transitioned: new → hypothesizing</span>
+            <span className="ml-2 text-text-primary">
+              Alert alert-001 transitioned: new → hypothesizing
+            </span>
           </div>
           <div className="audit-entry verified">
             <span className="text-text-muted">reachability_analyst</span>
-            <span className="ml-2 text-text-primary">Call graph built for project proj-001</span>
+            <span className="ml-2 text-text-primary">
+              Call graph built for project proj-001
+            </span>
           </div>
           <div className="audit-entry verified">
             <span className="text-text-muted">exploit-proof-mcp</span>
-            <span className="ml-2 text-text-primary">Payload validated: canary_string (pass)</span>
+            <span className="ml-2 text-text-primary">
+              Payload validated: canary_string (pass)
+            </span>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

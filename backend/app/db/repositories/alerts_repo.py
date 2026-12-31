@@ -1,14 +1,15 @@
 """ProveIt-SAST Alert Repository - Database operations for alerts."""
 
-from typing import Dict, Any, List, Optional
+from typing import Any
 from uuid import UUID
+
 from app.database import database
 
 
 class AlertsRepository:
     """Repository for alert CRUD operations."""
 
-    async def create(self, alert_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def create(self, alert_data: dict[str, Any]) -> dict[str, Any]:
         """Create a new alert."""
         query = """
             INSERT INTO alerts (id, scan_run_id, project_id, rule_id, cwe, file, line_start, line_end,
@@ -21,7 +22,7 @@ class AlertsRepository:
         row = await database.fetch_one(query=query, values=alert_data)
         return dict(row) if row else {}
 
-    async def get_by_id(self, alert_id: UUID) -> Optional[Dict[str, Any]]:
+    async def get_by_id(self, alert_id: UUID) -> dict[str, Any] | None:
         """Get an alert by ID."""
         query = "SELECT * FROM alerts WHERE id = :alert_id"
         row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
@@ -30,24 +31,24 @@ class AlertsRepository:
     async def list_by_project(
         self,
         project_id: UUID,
-        state: Optional[str] = None,
-        cwe: Optional[str] = None,
+        state: str | None = None,
+        cwe: str | None = None,
         skip: int = 0,
         limit: int = 100,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """List alerts for a project with optional filtering."""
-        conditions = ["project_id = :project_id"]
-        values = {"project_id": str(project_id), "skip": skip, "limit": limit}
-        if state:
-            conditions.append("current_state = :state")
-            values["state"] = state
-        if cwe:
-            conditions.append("cwe = :cwe")
-            values["cwe"] = cwe
-        where_clause = " AND ".join(conditions)
-        query = f"""
+        values = {
+            "project_id": str(project_id),
+            "state": state,
+            "cwe": cwe,
+            "skip": skip,
+            "limit": limit,
+        }
+        query = """
             SELECT * FROM alerts
-            WHERE {where_clause}
+            WHERE (:project_id IS NULL OR project_id = :project_id)
+              AND (:state IS NULL OR current_state = :state)
+              AND (:cwe IS NULL OR cwe = :cwe)
             ORDER BY created_at DESC
             LIMIT :limit OFFSET :skip
         """
@@ -58,9 +59,9 @@ class AlertsRepository:
         self,
         alert_id: UUID,
         current_state: str,
-        previous_state: Optional[str] = None,
-        assigned_agent: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        previous_state: str | None = None,
+        assigned_agent: str | None = None,
+    ) -> dict[str, Any] | None:
         """Update an alert's processing state."""
         query = """
             UPDATE alerts

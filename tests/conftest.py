@@ -1,7 +1,7 @@
 """Pytest configuration for ProveIt-SAST tests."""
 
-import sys
 import os
+import sys
 
 # Add backend directory to Python path
 backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend"))

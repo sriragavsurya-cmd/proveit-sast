@@ -1,51 +1,45 @@
 """ProveIt-SAST Evidence Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Optional
 from uuid import UUID
-import structlog
 
-from app.database import database
+import structlog
 from app import schemas
-from app.auth import get_current_user, require_developer, require_security_engineer
+from app.auth import require_developer, require_security_engineer
+from app.database import database
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 logger = structlog.get_logger("evidence")
 
 router = APIRouter()
 
 
-@router.get("/", response_model=List[schemas.EvidenceResponse])
+@router.get("/", response_model=list[schemas.EvidenceResponse])
 async def list_evidence(
-    project_id: Optional[UUID] = Query(None),
-    owner_type: Optional[str] = Query(None),
-    owner_id: Optional[UUID] = Query(None),
-    alert_id: Optional[UUID] = Query(None),
-    kind: Optional[schemas.EvidenceKind] = Query(None),
+    project_id: UUID | None = Query(None),
+    owner_type: str | None = Query(None),
+    owner_id: UUID | None = Query(None),
+    alert_id: UUID | None = Query(None),
+    kind: schemas.EvidenceKind | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """List evidence records."""
-    conditions = []
     values = {"skip": skip, "limit": limit}
-    if project_id:
-        conditions.append("project_id = :project_id")
-        values["project_id"] = str(project_id)
-    if owner_type:
-        conditions.append("owner_type = :owner_type")
-        values["owner_type"] = owner_type
+    values["project_id"] = str(project_id) if project_id else None
+    values["owner_type"] = owner_type
     effective_owner_id = owner_id or alert_id
-    if effective_owner_id:
-        conditions.append("owner_id = :owner_id")
-        values["owner_id"] = str(effective_owner_id)
-    if kind:
-        conditions.append("kind = :kind")
-        values["kind"] = kind
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
-    query = f"""
+    values["owner_id"] = str(effective_owner_id) if effective_owner_id else None
+    values["kind"] = kind
+
+    query = """
         SELECT id, owner_type, owner_id, project_id, kind, storage_path, content_hash, size_bytes, created_at
         FROM evidence
-        WHERE {where_clause}
+        WHERE (:project_id IS NULL OR project_id = :project_id)
+          AND (:owner_type IS NULL OR owner_type = :owner_type)
+          AND (:owner_id IS NULL OR owner_id = :owner_id)
+          AND (:kind IS NULL OR kind = :kind)
         ORDER BY created_at DESC
         LIMIT :limit OFFSET :skip
     """
@@ -63,13 +57,19 @@ async def get_evidence(
         SELECT id, owner_type, owner_id, project_id, kind, storage_path, content_hash, size_bytes, created_at
         FROM evidence WHERE id = :evidence_id
     """
-    row = await database.fetch_one(query=query, values={"evidence_id": str(evidence_id)})
+    row = await database.fetch_one(
+        query=query, values={"evidence_id": str(evidence_id)}
+    )
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Evidence not found"
+        )
     return dict(row)
 
 
-@router.post("/", response_model=schemas.EvidenceResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=schemas.EvidenceResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_evidence(
     evidence: schemas.EvidenceCreate,
     current_user: schemas.TokenData = Depends(require_security_engineer),
@@ -91,5 +91,8 @@ async def create_evidence(
     }
     row = await database.fetch_one(query=query, values=values)
     if not row:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create evidence")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create evidence",
+        )
     return dict(row)

@@ -4,8 +4,9 @@ Computes precision, recall, F1-score for Proven vs Refuted vs Unknown verdicts
 compared against labeled ground truth.
 """
 
+from typing import Any
+
 import structlog
-from typing import Dict, Any, List
 
 logger = structlog.get_logger("evaluation.precision_recall")
 
@@ -14,7 +15,7 @@ class PrecisionRecallMetrics:
     """Precision, recall, and F1 metrics for verdict classification."""
 
     def __init__(self):
-        self.samples: List[Dict[str, Any]] = []
+        self.samples: list[dict[str, Any]] = []
 
     def add_sample(
         self,
@@ -29,7 +30,7 @@ class PrecisionRecallMetrics:
             "alert_id": alert_id,
         })
 
-    def compute(self, verdict_class: str = "proven") -> Dict[str, Any]:
+    def compute(self, verdict_class: str = "proven") -> dict[str, Any]:
         """Compute precision, recall, and F1 for a specific verdict class."""
         if not self.samples:
             return {
@@ -61,7 +62,7 @@ class PrecisionRecallMetrics:
             "false_negatives": fn,
         }
 
-    def compute_all(self) -> Dict[str, Any]:
+    def compute_all(self) -> dict[str, Any]:
         """Compute precision/recall/F1 for all verdict classes."""
         classes = ["proven", "refuted", "unknown"]
         results = {}

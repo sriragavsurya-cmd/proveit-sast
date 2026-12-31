@@ -1,0 +1,151 @@
+{
+  "dataset_id": "pc-sast-advanced-2026-v3-ground-truth",
+  "ground_truth_samples": [
+    {
+      "alert_id": "ADV-PY-0001",
+      "cwe": "CWE-89",
+      "severity": "critical",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "exploitable": true,
+      "exploit_difficulty": "trivial",
+      "requires_auth": false,
+      "remote_exploitable": true,
+      "false_positive": false,
+      "false_negative": false,
+      "true_positive": true,
+      "true_negative": false,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-001",
+        "annotator_role": "senior_security_engineer",
+        "confidence": 0.99,
+        "notes": "Classic SQL injection. Unauthenticated, remote, trivial to exploit. Full database read at minimum.",
+        "verified_at": "2026-12-28T10:00:00Z",
+        "verification_method": "manual_code_review + sandbox_poc"
+      },
+      "business_impact": {
+        "data_confidentiality": "high",
+        "data_integrity": "high",
+        "data_availability": "medium",
+        "regulatory_impact": ["PCI-DSS", "GDPR Article 32"],
+        "estimated_remediation_cost_usd": 5000
+      }
+    },
+    {
+      "vuln_id": "ADV-PHP-0003",
+      "cwe": "CWE-798",
+      "severity": "low",
+      "predicted_verdict": "unknown",
+      "actual_verdict": "refuted",
+      "exploitable": false,
+      "false_positive": true,
+      "true_positive": false,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-002",
+        "annotator_role": "security_engineer",
+        "confidence": 0.88,
+        "notes": "Development-only default credential. Production uses environment variables. Not exploitable in deployed environments.",
+        "verified_at": "2026-12-28T11:30:00Z"
+      }
+    },
+    {
+      "vuln_id": "ADV-JS-0002",
+      "cwe": "CWE-78",
+      "severity": "critical",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "exploitable": true,
+      "false_positive": false,
+      "true_positive": true,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-001",
+        "annotator_role": "senior_security_engineer",
+        "confidence": 1.0,
+        "notes": "OS command injection via user-controlled branch parameter. Remote code execution confirmed in sandbox.",
+        "verified_at": "2026-12-28T12:00:00Z",
+        "verification_method": "sandbox_rce_confirmation"
+      }
+    },
+    {
+      "vuln_id": "ADV-JAVA-0002",
+      "cwe": "CWE-502",
+      "severity": "critical",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "exploitable": true,
+      "false_positive": false,
+      "true_positive": true,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-001",
+        "annotator_role": "senior_security_engineer",
+        "confidence": 0.96,
+        "notes": "Insecure deserialization with CommonsCollections gadget chain. RCE confirmed despite SecurityManager.",
+        "verified_at": "2026-12-28T12:30:00Z"
+      }
+    },
+    {
+      "vuln_id": "ADV-CS-0003",
+      "cwe": "CWE-312",
+      "severity": "low",
+      "predicted_verdict": "unknown",
+      "actual_verdict": "unknown",
+      "exploitable": null,
+      "false_positive": false,
+      "true_positive": false,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-003",
+        "annotator_role": "application_security_engineer",
+        "confidence": 0.65,
+        "notes": "PasswordHash property suggests plaintext storage but may be hashed before persistence. Requires runtime inspection to confirm.",
+        "verified_at": "2026-12-28T14:00:00Z"
+      }
+    },
+    {
+      "vuln_id": "ADV-PY-0003",
+      "cwe": "CWE-22",
+      "severity": "high",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "exploitable": true,
+      "false_positive": false,
+      "true_positive": true,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-002",
+        "annotator_role": "security_engineer",
+        "confidence": 0.94,
+        "notes": "Path traversal via filename parameter confirmed. Can read /etc/passwd and other sensitive files.",
+        "verified_at": "2026-12-28T13:15:00Z"
+      }
+    },
+    {
+      "vuln_id": "ADV-GO-0002",
+      "cwe": "CWE-400",
+      "severity": "medium",
+      "predicted_verdict": "proven",
+      "actual_verdict": "proven",
+      "exploitable": true,
+      "false_positive": false,
+      "true_positive": true,
+      "expert_annotation": {
+        "annotator_id": "sec-eng-002",
+        "annotator_role": "security_engineer",
+        "confidence": 0.81,
+        "notes": "Uncontrolled resource consumption via unbounded request body read. DoS vector confirmed.",
+        "verified_at": "2026-12-28T14:45:00Z"
+      }
+    }
+  ],
+  "statistics": {
+    "total_samples": 7,
+    "true_positives": 5,
+    "false_positives": 1,
+    "true_negatives": 0,
+    "false_negatives": 0,
+    "unknowns": 1,
+    "precision": 0.833,
+    "recall": 1.0,
+    "f1_score": 0.909,
+    "expert_agreement_rate": 0.92,
+    "average_annotator_confidence": 0.86
+  }
+}

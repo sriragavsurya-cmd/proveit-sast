@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProveIt synthetic demo record",
+  "type": "object",
+  "required": [
+    "data_source",
+    "is_synthetic",
+    "is_evaluation_eligible",
+    "is_execution_result"
+  ],
+  "properties": {
+    "data_source": {
+      "const": "synthetic_demo"
+    },
+    "is_synthetic": {
+      "const": true
+    },
+    "is_evaluation_eligible": {
+      "const": false
+    },
+    "is_execution_result": {
+      "const": false
+    }
+  },
+  "additionalProperties": true
+}

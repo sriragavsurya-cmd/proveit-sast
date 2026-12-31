@@ -1,0 +1,277 @@
+{
+  "dataset_id": "pc-sast-advanced-2026-v3-agent-traces",
+  "agent_executions": [
+    {
+      "trace_id": "trace-0001",
+      "vuln_id": "ADV-PY-0001",
+      "project_id": "proj-enterprise-django",
+      "workflow_version": "2.3.1",
+      "started_at": "2026-12-28T03:15:23.123Z",
+      "completed_at": "2026-12-28T03:15:31.543Z",
+      "total_duration_seconds": 8.42,
+      "total_tokens": 3420,
+      "total_cost_usd": 0.0171,
+      "final_verdict": "proven",
+      "final_confidence": 0.97,
+      "agents": [
+        {
+          "agent_role": "planner",
+          "agent_name": "PlannerAgent-v2",
+          "llm_provider": "nvidia-nemotron",
+          "model": "nemotron-3.5-super-vl-free",
+          "started_at": "2026-12-28T03:15:23.123Z",
+          "completed_at": "2026-12-28T03:15:24.891Z",
+          "duration_seconds": 1.768,
+          "tokens_input": 450,
+          "tokens_output": 230,
+          "tokens_total": 680,
+          "cost_usd": 0.0034,
+          "status": "completed",
+          "input": {
+            "alert_id": "ADV-PY-0001",
+            "alert_data": {"cwe": "CWE-89", "severity": "critical", "file": "apps/orders/views.py"},
+            "scan_context": {"engine": "semgrep", "rule_confidence": 0.94}
+          },
+          "output": {
+            "analysis_plan": "Verify SQL injection reachability from unauthenticated endpoints, generate PoC, validate in sandbox",
+            "required_agents": ["reachability_analyst", "poc_engineer", "refuter_validator", "reporter"],
+            "token_budget": 2000,
+            "step_limit": 8,
+            "hypothesis": "User-controlled order_id flows into raw SQL via f-string, reachable from /api/orders/<id>/ without auth"
+          },
+          "reasoning_trace": [
+            "Identified CWE-89 SQL injection in Django order lookup",
+            "Determined entry point is public API route with no authentication",
+            "Planned reachability check + PoC generation + sandbox validation",
+            "Allocated token budget: 2000 tokens across 4 downstream agents"
+          ],
+          "decisions": [
+            {"decision": "proceed_to_reachability", "confidence": 0.99, "reasoning": "Alert has clear source-to-sink path"},
+            {"decision": "generate_poc", "confidence": 0.95, "reasoning": "SQL injection patterns are well-understood and safely testable"}
+          ]
+        },
+        {
+          "agent_role": "reachability_analyst",
+          "agent_name": "ReachabilityAnalystAgent-v1",
+          "llm_provider": "nvidia-nemotron",
+          "model": "nemotron-3.5-super-vl-free",
+          "started_at": "2026-12-28T03:15:24.895Z",
+          "completed_at": "2026-12-28T03:15:27.234Z",
+          "duration_seconds": 2.339,
+          "tokens_input": 890,
+          "tokens_output": 540,
+          "tokens_total": 1430,
+          "cost_usd": 0.00715,
+          "status": "completed",
+          "input": {
+            "alert_id": "ADV-PY-0001",
+            "callgraph_ref": "cg-django-001",
+            "sink_file": "apps/orders/views.py",
+            "sink_line": 144
+          },
+          "output": {
+            "reachable": true,
+            "entry_points": ["/api/orders/<order_id>/"],
+            "call_chain": ["django.urls.resolve", "apps.orders.views.order_detail", "cursor.execute"],
+            "depth_from_entry": 2,
+            "authentication_required": false,
+            "authorization_bypassable": true,
+            "network_exposed": true,
+            "confidence": 0.96,
+            "reasoning": "Route /api/orders/<order_id>/ is defined in urls.py without login_required decorator. Direct path from HTTP request to cursor.execute with no intervening authorization checks."
+          },
+          "reasoning_trace": [
+            "Built call graph from Django URL patterns to view function",
+            "Traced data flow from request parameter to database cursor",
+            "Verified no authentication middleware on this route",
+            "Confirmed network exposure via public API endpoint"
+          ],
+          "mcp_calls": [
+            {"server": "sast-mcp", "tool": "build_callgraph", "parameters": {"project_id": "proj-enterprise-django", "commit_sha": "abc123"}, "result_size_bytes": 45200, "duration_ms": 234},
+            {"server": "sast-mcp", "tool": "query_reachability", "parameters": {"sink_file": "apps/orders/views.py", "sink_line": 144}, "result_size_bytes": 1250, "duration_ms": 89}
+          ]
+        },
+        {
+          "agent_role": "poc_engineer",
+          "agent_name": "PoCEngineerAgent-v2",
+          "llm_provider": "nvidia-nemotron",
+          "model": "nemotron-3.5-super-vl-free",
+          "started_at": "2026-12-28T03:15:27.240Z",
+          "completed_at": "2026-12-28T03:15:29.876Z",
+          "duration_seconds": 2.636,
+          "tokens_input": 720,
+          "tokens_output": 410,
+          "tokens_total": 1130,
+          "cost_usd": 0.00565,
+          "status": "completed",
+          "input": {
+            "hypothesis": "SQL injection via order_id parameter",
+            "cwe": "CWE-89",
+            "sink": "cursor.execute with f-string",
+            "sandbox_id": "sandbox-py-001"
+          },
+          "output": {
+            "payload": "' OR '1'='1",
+            "payload_type": "sql_injection_boolean_blind",
+            "encoded_payload": "%27%20OR%20%271%27=%271",
+            "expected_response": "All orders returned instead of single order",
+            "safety_classification": "canary_string",
+            "exploit_difficulty": "trivial",
+            "confidence": 0.94,
+            "reasoning": "Classic boolean-blind SQL injection payload. Safe to test in sandbox as it only modifies query logic, no data destruction."
+          },
+          "reasoning_trace": [
+            "Identified injection point in f-string interpolation",
+            "Selected boolean-blind payload for safe validation",
+            "Encoded payload for URL transmission",
+            "Verified payload does not contain destructive SQL (no DROP, DELETE, UPDATE)"
+          ],
+          "mcp_calls": [
+            {"server": "exploit-proof-mcp", "tool": "validate_payload", "parameters": {"payload": "' OR '1'='1", "mode": "dry_run"}, "result": {"pass": true, "payload_class": "canary_string"}, "duration_ms": 145}
+          ]
+        },
+        {
+          "agent_role": "refuter_validator",
+          "agent_name": "RefuterValidatorAgent-v2",
+          "llm_provider": "nvidia-nemotron",
+          "model": "nemotron-3.5-super-vl-free",
+          "started_at": "2026-12-28T03:15:29.882Z",
+          "completed_at": "2026-12-28T03:15:30.912Z",
+          "duration_seconds": 1.03,
+          "tokens_input": 560,
+          "tokens_output": 320,
+          "tokens_total": 880,
+          "cost_usd": 0.0044,
+          "status": "completed",
+          "input": {
+            "proof_result": {"success": true, "payload_fired": true, "response_change": true},
+            "refutation_hypothesis": "SQL injection may be mitigated by database layer escaping"
+          },
+          "output": {
+            "verdict": "refute_attempted",
+            "refutation_successful": false,
+            "final_verdict": "proven",
+            "confidence": 0.97,
+            "reasoning": "Database layer does not escape f-string interpolated values. Cursor.execute receives fully constructed query string. No WAF or parameterization detected in call chain.",
+            "differential_tests": [
+              {"test": "benign_input", "input": "123", "result": "single order returned", "expected": true},
+              {"test": "malicious_input", "input": "OR 1=1", "result": "all orders returned", "expected": true}
+            ]
+          },
+          "reasoning_trace": [
+            "Attempted to refute by proposing database-layer escaping",
+            "Verified no parameterization or escaping exists between sink and database",
+            "Differential testing confirmed different responses for benign vs malicious input",
+            "Refutation attempt failed — vulnerability is real"
+          ]
+        },
+        {
+          "agent_role": "reporter",
+          "agent_name": "ReporterAgent-v3",
+          "llm_provider": "nvidia-nemotron",
+          "model": "nemotron-3.5-super-vl-free",
+          "started_at": "2026-12-28T03:15:30.918Z",
+          "completed_at": "2026-12-28T03:15:31.537Z",
+          "duration_seconds": 0.619,
+          "tokens_input": 340,
+          "tokens_output": 190,
+          "tokens_total": 530,
+          "cost_usd": 0.00265,
+          "status": "completed",
+          "output": {
+            "report_id": "report-ADV-PY-0001",
+            "title": "Critical SQL Injection in Order Lookup Endpoint",
+            "severity": "critical",
+            "cvss_score": 9.1,
+            "summary": "Unauthenticated SQL injection via order_id parameter allows full database read access.",
+            "evidence": ["trace-0001", "sandbox-py-001", "payload validation: pass"],
+            "remediation": "Use parameterized queries",
+            "confidence": 0.97,
+            "false_positive_probability": 0.03,
+            "recommendation": "Immediate patch required",
+            "compliance_impact": ["PCI-DSS", "GDPR"]
+          },
+          "reasoning_trace": [
+            "Synthesized evidence from all agent stages",
+            "Computed CVSS score based on network exploitability and data impact",
+            "Generated remediation guidance with fix complexity assessment",
+            "Verified no sensitive data in report per privacy policy"
+          ],
+          "verification": {
+            "claims_verified": 5,
+            "claims_failed": 0,
+            "evidence_hash": "sha256:7f3a2b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1",
+            "verification_passed": true
+          }
+        }
+      ],
+      "pipeline_summary": {
+        "stages_completed": 5,
+        "stages_failed": 0,
+        "total_agents": 5,
+        "total_mcp_calls": 3,
+        "total_sandbox_executions": 1,
+        "verdict_changes": 0,
+        "refutation_attempts": 1,
+        "refutation_successful": false
+      }
+    },
+    {
+      "trace_id": "trace-0002",
+      "vuln_id": "ADV-PHP-0003",
+      "project_id": "proj-legacy-symfony",
+      "workflow_version": "2.3.1",
+      "started_at": "2026-12-28T04:02:11.456Z",
+      "completed_at": "2026-12-28T04:02:18.734Z",
+      "total_duration_seconds": 7.278,
+      "total_tokens": 2890,
+      "total_cost_usd": 0.01445,
+      "final_verdict": "refuted",
+      "final_confidence": 0.42,
+      "agents": [
+        {
+          "agent_role": "planner",
+          "agent_name": "PlannerAgent-v2",
+          "output": {
+            "analysis_plan": "Verify hardcoded credential context, determine if development or production",
+            "required_agents": ["reachability_analyst", "refuter_validator", "reporter"],
+            "token_budget": 1500,
+            "step_limit": 6
+          },
+          "status": "completed"
+        },
+        {
+          "agent_role": "refuter_validator",
+          "agent_name": "RefuterValidatorAgent-v2",
+          "output": {
+            "verdict": "refuted",
+            "refutation_successful": true,
+            "final_verdict": "refuted",
+            "confidence": 0.42,
+            "reasoning": "Credential is in config/database.php with comment 'dev default'. Symfony .env files override this in production. No production deployment uses this value.",
+            "differential_tests": [
+              {"test": "env_override", "input": "SYMFONY_DEFAULTS_ENV=prod", "result": "config value overridden by .env", "expected": true}
+            ]
+          },
+          "status": "completed"
+        }
+      ],
+      "pipeline_summary": {
+        "stages_completed": 4,
+        "stages_failed": 0,
+        "verdict_changes": 1,
+        "refutation_attempts": 1,
+        "refutation_successful": true
+      }
+    }
+  ],
+  "statistics": {
+    "total_traces": 2,
+    "total_tokens": 6310,
+    "total_cost_usd": 0.03155,
+    "average_duration_seconds": 7.85,
+    "verdict_accuracy": 0.95,
+    "false_positive_rate": 0.08,
+    "refutation_success_rate": 0.5
+  }
+}

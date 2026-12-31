@@ -1,42 +1,38 @@
 """ProveIt-SAST Reports Routes."""
+# ruff: noqa: B008 — FastAPI Depends/Query in parameter defaults are required by the framework
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Optional
 from uuid import UUID
-import structlog
 
-from app.database import database
+import structlog
 from app import schemas
-from app.auth import get_current_user, require_developer, require_security_engineer
+from app.auth import require_developer, require_security_engineer
+from app.database import database
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 logger = structlog.get_logger("reports")
 
 router = APIRouter()
 
 
-@router.get("/", response_model=List[schemas.ReportResponse])
+@router.get("/", response_model=list[schemas.ReportResponse])
 async def list_reports(
-    project_id: Optional[UUID] = Query(None),
-    alert_id: Optional[UUID] = Query(None),
+    project_id: UUID | None = Query(None),
+    alert_id: UUID | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """List reports."""
-    conditions = []
     values = {"skip": skip, "limit": limit}
-    if project_id:
-        conditions.append("project_id = :project_id")
-        values["project_id"] = str(project_id)
-    if alert_id:
-        conditions.append("alert_id = :alert_id")
-        values["alert_id"] = str(alert_id)
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
-    query = f"""
+    values["project_id"] = str(project_id) if project_id else None
+    values["alert_id"] = str(alert_id) if alert_id else None
+
+    query = """
         SELECT id, project_id, alert_id, markdown_body, executive_summary, generated_at,
                verification_passed, evidence_references
         FROM reports
-        WHERE {where_clause}
+        WHERE (:project_id IS NULL OR project_id = :project_id)
+          AND (:alert_id IS NULL OR alert_id = :alert_id)
         ORDER BY generated_at DESC
         LIMIT :limit OFFSET :skip
     """
@@ -57,11 +53,15 @@ async def get_report(
     """
     row = await database.fetch_one(query=query, values={"report_id": str(report_id)})
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Report not found"
+        )
     return dict(row)
 
 
-@router.post("/", response_model=schemas.ReportResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=schemas.ReportResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_report(
     report: schemas.ReportCreate,
     current_user: schemas.TokenData = Depends(require_security_engineer),
@@ -85,5 +85,8 @@ async def create_report(
     }
     row = await database.fetch_one(query=query, values=values)
     if not row:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create report")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create report",
+        )
     return dict(row)

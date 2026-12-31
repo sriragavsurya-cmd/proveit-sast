@@ -27,8 +27,6 @@ services:
       - "8001:8001"
     env_file:
       - .env.production
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       - api-gateway
     networks:
@@ -48,8 +46,6 @@ services:
       - "8101:8101"
     env_file:
       - .env.production
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -63,8 +59,6 @@ services:
       - "8102:8102"
     env_file:
       - .env.production
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -78,8 +72,6 @@ services:
       - "8103:8103"
     env_file:
       - .env.production
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proveit-net
     restart: unless-stopped
@@ -94,7 +86,6 @@ services:
     env_file:
       - .env.production
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./evidence:/app/evidence
     networks:
       - proveit-net

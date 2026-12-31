@@ -1,25 +1,23 @@
 """ProveIt-SAST Agent Base Class with LLM Provider Integration."""
 
-from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional, List, Type
-from pydantic import BaseModel
-import structlog
-import json
 import hashlib
-from datetime import datetime, timezone
-import asyncio
+import json
+from abc import ABC, abstractmethod
+from typing import Any
 
-from app.llm_provider import llm_manager, LLMResponse
+import structlog
+from app.llm_provider import LLMResponse, llm_manager
+from pydantic import BaseModel
 
 
 class AgentResult(BaseModel):
     agent_name: str
     success: bool
-    output: Dict[str, Any]
+    output: dict[str, Any]
     confidence: int
-    token_usage: Optional[int] = None
+    token_usage: int | None = None
     step_count: int = 0
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class BaseAgent(ABC):
@@ -28,7 +26,7 @@ class BaseAgent(ABC):
     def __init__(
         self,
         name: str,
-        mcp_servers: Dict[str, Any],
+        mcp_servers: dict[str, Any],
         token_budget: int = 5000,
         max_steps: int = 10,
         llm_provider_name: str = "mock",
@@ -46,9 +44,8 @@ class BaseAgent(ABC):
         self._llm_calls = 0
 
     @abstractmethod
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         """Execute the agent's primary task."""
-        pass
 
     def _check_budget(self) -> bool:
         """Check if the agent is within budget."""
@@ -59,7 +56,7 @@ class BaseAgent(ABC):
         self._tokens_used += tokens
         self._steps_used += steps
 
-    async def _call_mcp(self, server_name: str, tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    async def _call_mcp(self, server_name: str, tool_name: str, params: dict[str, Any]) -> dict[str, Any]:
         """Call an MCP server tool."""
         if server_name not in self.mcp_servers:
             raise ValueError(f"Agent {self.name} does not have access to MCP server {server_name}")
@@ -74,8 +71,8 @@ class BaseAgent(ABC):
 
     async def _call_llm(
         self,
-        messages: List[Dict[str, str]],
-        response_format: Optional[Type[BaseModel]] = None,
+        messages: list[dict[str, str]],
+        response_format: type[BaseModel] | None = None,
     ) -> LLMResponse:
         """Call the LLM provider for this agent."""
         self._llm_calls += 1
@@ -87,6 +84,6 @@ class BaseAgent(ABC):
         self._record_usage(response.tokens_used, steps=1)
         return response
 
-    def _compute_confidence_hash(self, output: Dict[str, Any]) -> str:
+    def _compute_confidence_hash(self, output: dict[str, Any]) -> str:
         """Compute a hash of the output for audit purposes."""
         return hashlib.sha256(json.dumps(output, sort_keys=True, default=str).encode()).hexdigest()[:16]

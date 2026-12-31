@@ -1,0 +1,71 @@
+[
+  {
+    "id": "EVID-001-REQ",
+    "alert_id": "DEMO-001",
+    "proof_id": "PROOF-001",
+    "kind": "request_response_pair",
+    "media_type": "application/json",
+    "description": "Synthetic request/response evidence placeholder for UI rendering",
+    "content": {
+      "request": {
+        "method": "GET",
+        "url": "https://app.example.testsrc/routes/accounts.py?case=DEMO-001"
+      },
+      "response": {
+        "status_code": 200,
+        "body_excerpt": "SYNTHETIC_EVIDENCE_ONLY"
+      }
+    },
+    "sha256": "542735bf107384a97caacbd92622cb9f93df3131da143abd7b24a5381642073b",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  },
+  {
+    "id": "EVID-002-REQ",
+    "alert_id": "DEMO-002",
+    "proof_id": "PROOF-002",
+    "kind": "request_response_pair",
+    "media_type": "application/json",
+    "description": "Synthetic request/response evidence placeholder for UI rendering",
+    "content": {
+      "request": {
+        "method": "GET",
+        "url": "https://app.example.testsrc/routes/profile.py?case=DEMO-002"
+      },
+      "response": {
+        "status_code": 200,
+        "body_excerpt": "SYNTHETIC_EVIDENCE_ONLY"
+      }
+    },
+    "sha256": "351bca020c25040d494ca288641b3c4cc9f4c86ecfc1bcbed3c75841421bbcf1",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  },
+  {
+    "id": "EVID-009-REQ",
+    "alert_id": "DEMO-009",
+    "proof_id": "PROOF-009",
+    "kind": "request_response_pair",
+    "media_type": "application/json",
+    "description": "Synthetic request/response evidence placeholder for UI rendering",
+    "content": {
+      "request": {
+        "method": "GET",
+        "url": "https://app.example.testrun.py?case=DEMO-009"
+      },
+      "response": {
+        "status_code": 200,
+        "body_excerpt": "SYNTHETIC_EVIDENCE_ONLY"
+      }
+    },
+    "sha256": "7ecd1ce43b99b4491683c3525cb5a3ac5d775a084bd2319ecd90ad20b5bbb7f8",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_execution_result": false,
+    "is_evaluation_eligible": false
+  }
+]

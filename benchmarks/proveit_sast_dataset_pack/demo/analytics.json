@@ -1,0 +1,114 @@
+{
+  "dataset_id": "proveit-sast-demo-analytics-v1",
+  "data_source": "synthetic_demo",
+  "is_synthetic": true,
+  "is_evaluation_eligible": false,
+  "warning": "All values below are illustrative dashboard demo values. They are not benchmark measurements or experimental results.",
+  "summary": {
+    "alerts_total": 12,
+    "proven": 3,
+    "refuted": 2,
+    "unknown": 2,
+    "in_progress": 3,
+    "new": 2,
+    "synthetic_only": true
+  },
+  "false_positive_reduction_trend": [
+    {
+      "run_label": "Demo run 1",
+      "raw_candidates": 40,
+      "validated_candidates": 18,
+      "reduction_percent": 55.0
+    },
+    {
+      "run_label": "Demo run 2",
+      "raw_candidates": 52,
+      "validated_candidates": 19,
+      "reduction_percent": 63.5
+    },
+    {
+      "run_label": "Demo run 3",
+      "raw_candidates": 61,
+      "validated_candidates": 20,
+      "reduction_percent": 67.2
+    },
+    {
+      "run_label": "Demo run 4",
+      "raw_candidates": 58,
+      "validated_candidates": 17,
+      "reduction_percent": 70.7
+    },
+    {
+      "run_label": "Demo run 5",
+      "raw_candidates": 73,
+      "validated_candidates": 21,
+      "reduction_percent": 71.2
+    },
+    {
+      "run_label": "Demo run 6",
+      "raw_candidates": 69,
+      "validated_candidates": 18,
+      "reduction_percent": 73.9
+    }
+  ],
+  "calibration_buckets": [
+    {
+      "confidence_bucket": "0.50-0.59",
+      "mean_confidence": 0.55,
+      "observed_accuracy": 0.48,
+      "sample_count": 4
+    },
+    {
+      "confidence_bucket": "0.60-0.69",
+      "mean_confidence": 0.65,
+      "observed_accuracy": 0.62,
+      "sample_count": 8
+    },
+    {
+      "confidence_bucket": "0.70-0.79",
+      "mean_confidence": 0.75,
+      "observed_accuracy": 0.71,
+      "sample_count": 12
+    },
+    {
+      "confidence_bucket": "0.80-0.89",
+      "mean_confidence": 0.85,
+      "observed_accuracy": 0.82,
+      "sample_count": 15
+    },
+    {
+      "confidence_bucket": "0.90-1.00",
+      "mean_confidence": 0.95,
+      "observed_accuracy": 0.91,
+      "sample_count": 10
+    }
+  ],
+  "cost_per_verdict": [
+    {
+      "cwe": "CWE-89",
+      "avg_tokens": 2350,
+      "avg_cost_usd": 0.018,
+      "avg_seconds": 21.4
+    },
+    {
+      "cwe": "CWE-79",
+      "avg_tokens": 1820,
+      "avg_cost_usd": 0.014,
+      "avg_seconds": 16.8
+    },
+    {
+      "cwe": "CWE-78",
+      "avg_tokens": 2760,
+      "avg_cost_usd": 0.022,
+      "avg_seconds": 29.1
+    },
+    {
+      "cwe": "CWE-22",
+      "avg_tokens": 2010,
+      "avg_cost_usd": 0.016,
+      "avg_seconds": 24.3
+    }
+  ],
+  "generation_note": "Generated solely for dashboard integration testing; do not cite in thesis evaluation.",
+  "is_execution_result": false
+}

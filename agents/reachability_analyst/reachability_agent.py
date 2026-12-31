@@ -1,7 +1,8 @@
 """ProveIt-SAST Reachability Analyst Agent - determines if a sink is reachable from external input."""
 
-from typing import Dict, Any
-from agents.base_agent import BaseAgent, AgentResult
+from typing import Any
+
+from agents.base_agent import AgentResult, BaseAgent
 
 
 class ReachabilityAnalystAgent(BaseAgent):
@@ -19,11 +20,13 @@ You analyze:
 
 Output must be valid JSON. If no reachable path exists, mark reachability_status as "unreachable". Incomplete analysis must produce "unknown", NOT "unreachable"."""
 
-    def __init__(self, mcp_servers: Dict[str, Any], token_budget: int = 5000, max_steps: int = 8):
+    def __init__(
+        self, mcp_servers: dict[str, Any], token_budget: int = 5000, max_steps: int = 8
+    ):
         super().__init__("reachability_analyst", mcp_servers, token_budget, max_steps)
         self.allowed_mcp_servers = ["sast"]
 
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         alert = input_data.get("alert", {})
         callgraph_ref = input_data.get("callgraph_ref")
         sink_file = alert.get("file", "")
@@ -31,12 +34,16 @@ Output must be valid JSON. If no reachable path exists, mark reachability_status
 
         # Query reachability via sast-mcp
         try:
-            reach_result = await self._call_mcp("sast", "query_reachability", {
-                "callgraph_ref": callgraph_ref,
-                "sink_file": sink_file,
-                "sink_line": sink_line,
-            })
-        except Exception as e:
+            reach_result = await self._call_mcp(
+                "sast",
+                "query_reachability",
+                {
+                    "callgraph_ref": callgraph_ref,
+                    "sink_file": sink_file,
+                    "sink_line": sink_line,
+                },
+            )
+        except Exception as e:  # noqa: BLE001 — reachability query failures must not break hypothesis generation
             self.logger.error("reachability_query_failed", error=str(e))
             reach_result = {"reachable": False, "entry_points": [], "paths": []}
 

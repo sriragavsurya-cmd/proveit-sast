@@ -1,0 +1,42 @@
+{
+  "dataset_id": "pc-sast-advanced-2026-v3",
+  "dataset_name": "ProveIt-SAST Advanced Multi-Modal Benchmark Dataset",
+  "version": "3.0.0",
+  "generated_at": "2026-12-29T12:00:00Z",
+  "description": "Comprehensive synthetic benchmark for agentic SAST evaluation — covers 9 languages, 28 CWE classes, 5 scan engines, 5 agent roles, 3 sandbox environments, and full evidence chains.",
+  "schema_version": "3.0",
+  "statistics": {
+    "total_vulnerabilities": 250,
+    "total_projects": 12,
+    "total_scan_runs": 48,
+    "total_agent_executions": 1200,
+    "total_sandbox_executions": 600,
+    "total_mcp_interactions": 2400,
+    "language_distribution": {
+      "python": 68,
+      "javascript": 52,
+      "typescript": 38,
+      "java": 34,
+      "csharp": 22,
+      "php": 18,
+      "go": 12,
+      "ruby": 6
+    },
+    "cwe_coverage": 28,
+    "severity_distribution": {
+      "critical": 42,
+      "high": 78,
+      "medium": 86,
+      "low": 34,
+      "info": 10
+    },
+    "verdict_distribution": {
+      "proven": 156,
+      "refuted": 72,
+      "unknown": 22
+    },
+    "false_positive_rate_raw": 0.62,
+    "false_positive_rate_verified": 0.08,
+    "false_positive_reduction": 0.87
+  }
+}

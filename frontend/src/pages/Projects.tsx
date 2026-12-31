@@ -1,42 +1,42 @@
-import { useState, useEffect } from 'react'
-import { api } from '@/services/api'
-import { Project } from '@/types'
-import { Folder, Plus, ShieldAlert, Database, RefreshCw } from 'lucide-react'
+import { useState, useEffect } from "react";
+import { api } from "@/services/api";
+import { Project } from "@/types";
+import { RefreshCw } from "lucide-react";
 
 export default function Projects() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState(true)
-  const [name, setName] = useState('')
-  const [repoUrl, setRepoUrl] = useState('')
-  const [buildCmd, setBuildCmd] = useState('')
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [repoUrl, setRepoUrl] = useState("");
+  const [buildCmd, setBuildCmd] = useState("");
 
   useEffect(() => {
-    loadProjects()
-  }, [])
+    loadProjects();
+  }, []);
 
   const loadProjects = async () => {
     try {
-      const data = await api.getProjects()
-      setProjects(data)
+      const data = await api.getProjects();
+      setProjects(data);
     } catch (err) {
-      console.error('Failed to load projects:', err)
+      console.error("Failed to load projects:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
-      await api.createProject({ name, repo_url: repoUrl, build_cmd: buildCmd })
-      setName('')
-      setRepoUrl('')
-      setBuildCmd('')
-      await loadProjects()
+      await api.createProject({ name, repo_url: repoUrl, build_cmd: buildCmd });
+      setName("");
+      setRepoUrl("");
+      setBuildCmd("");
+      await loadProjects();
     } catch (err) {
-      alert('Failed to create project')
+      alert("Failed to create project");
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -44,7 +44,7 @@ export default function Projects() {
         <div className="loading-skeleton w-12 h-12 mb-4 rounded-full" />
         <p className="text-text-secondary">Loading projects…</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -58,9 +58,14 @@ export default function Projects() {
 
       <div className="evidence-card">
         <h2 className="section-title">Onboard New Project</h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <form
+          onSubmit={handleCreate}
+          className="grid grid-cols-1 md:grid-cols-4 gap-4"
+        >
           <div>
-            <label className="block text-xs font-medium text-text-muted mb-1">Project Name</label>
+            <label className="block text-xs font-medium text-text-muted mb-1">
+              Project Name
+            </label>
             <input
               className="w-full border border-border rounded px-3 py-2 bg-surface-dark text-text-primary focus:border-brand-focus focus:outline-none"
               value={name}
@@ -69,7 +74,9 @@ export default function Projects() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted mb-1">Git Repository URL</label>
+            <label className="block text-xs font-medium text-text-muted mb-1">
+              Git Repository URL
+            </label>
             <input
               className="w-full border border-border rounded px-3 py-2 bg-surface-dark text-text-primary focus:border-brand-focus focus:outline-none"
               value={repoUrl}
@@ -78,7 +85,9 @@ export default function Projects() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted mb-1">Build Command</label>
+            <label className="block text-xs font-medium text-text-muted mb-1">
+              Build Command
+            </label>
             <input
               className="w-full border border-border rounded px-3 py-2 bg-surface-dark text-text-primary focus:border-brand-focus focus:outline-none"
               value={buildCmd}
@@ -109,22 +118,40 @@ export default function Projects() {
           <table className="w-full text-left">
             <thead className="bg-surface-elev border-b border-border">
               <tr>
-                <th className="px-4 py-2 text-xs font-medium text-text-muted">Name</th>
-                <th className="px-4 py-2 text-xs font-medium text-text-muted">Repo URL</th>
-                <th className="px-4 py-2 text-xs font-medium text-text-muted">Build Command</th>
-                <th className="px-4 py-2 text-xs font-medium text-text-muted">Status</th>
+                <th className="px-4 py-2 text-xs font-medium text-text-muted">
+                  Name
+                </th>
+                <th className="px-4 py-2 text-xs font-medium text-text-muted">
+                  Repo URL
+                </th>
+                <th className="px-4 py-2 text-xs font-medium text-text-muted">
+                  Build Command
+                </th>
+                <th className="px-4 py-2 text-xs font-medium text-text-muted">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {projects.map((p) => (
                 <tr key={p.id} className="hover:bg-surface-hover">
-                  <td className="px-4 py-3 text-sm text-text-primary">{p.name}</td>
-                  <td className="px-4 py-3 text-sm text-text-secondary font-mono">{p.repo_url || 'N/A'}</td>
-                  <td className="px-4 py-3 text-sm text-text-secondary font-mono text-xs">{p.build_cmd || 'N/A'}</td>
+                  <td className="px-4 py-3 text-sm text-text-primary">
+                    {p.name}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-text-secondary font-mono">
+                    {p.repo_url || "N/A"}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-text-secondary font-mono text-xs">
+                    {p.build_cmd || "N/A"}
+                  </td>
                   <td className="px-4 py-3 text-sm">
-                    <span className={`px-2 py-1 rounded text-[10px] font-bold tracking-tight ${
-                      p.status === 'active' ? 'bg-verdict-proven-bg text-verdict-proven border border-verdict-proven' : 'bg-surface-elev border border-border text-text-muted'
-                    }`}>
+                    <span
+                      className={`px-2 py-1 rounded text-[10px] font-bold tracking-tight ${
+                        p.status === "active"
+                          ? "bg-verdict-proven-bg text-verdict-proven border border-verdict-proven"
+                          : "bg-surface-elev border border-border text-text-muted"
+                      }`}
+                    >
                       {p.status}
                     </span>
                   </td>
@@ -135,5 +162,5 @@ export default function Projects() {
         </div>
       </div>
     </div>
-  )
+  );
 }

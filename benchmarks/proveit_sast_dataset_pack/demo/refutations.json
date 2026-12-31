@@ -1,0 +1,24 @@
+[
+  {
+    "id": "REF-003",
+    "alert_id": "DEMO-003",
+    "hypothesis_id": "HYP-003",
+    "reason_code": "SAFE_PATTERN_OR_UNREACHABLE_SINK",
+    "analysis": "Synthetic counter-analysis: the candidate is not exploitable under the modeled conditions.",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  },
+  {
+    "id": "REF-010",
+    "alert_id": "DEMO-010",
+    "hypothesis_id": "HYP-010",
+    "reason_code": "SAFE_PATTERN_OR_UNREACHABLE_SINK",
+    "analysis": "Synthetic counter-analysis: the candidate is not exploitable under the modeled conditions.",
+    "data_source": "synthetic_demo",
+    "is_synthetic": true,
+    "is_evaluation_eligible": false,
+    "is_execution_result": false
+  }
+]

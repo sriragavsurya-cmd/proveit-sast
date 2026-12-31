@@ -4,9 +4,9 @@ Baseline evaluation: traditional SAST-only analysis without
 agentic reachability verification or sandboxed proof execution.
 """
 
+from typing import Any
+
 import structlog
-import asyncio
-from typing import Dict, Any
 
 logger = structlog.get_logger("evaluation.baseline.raw_scanner")
 
@@ -17,7 +17,7 @@ class RawScannerBaseline:
     def __init__(self):
         self.name = "raw_scanner_baseline"
 
-    async def run(self) -> Dict[str, Any]:
+    async def run(self) -> dict[str, Any]:
         """Run the raw SAST baseline evaluation."""
         logger.info("raw_scanner_baseline_started")
 

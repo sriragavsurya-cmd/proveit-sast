@@ -4,23 +4,29 @@
 Launches all backend services, MCP servers, and the API gateway.
 """
 
-import asyncio
+import os
 import subprocess
 import sys
 import time
-import os
-import signal
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent.absolute()
 BACKEND_DIR = PROJECT_ROOT / "backend"
 
 
-def run_api_gateway():
+def run_api():
     """Run the API Gateway."""
     return subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "api_gateway.main:app",
-         "--host", "0.0.0.0", "--port", "8000"],
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ],
         cwd=BACKEND_DIR,
         env={**os.environ, "PYTHONPATH": str(BACKEND_DIR)},
     )
@@ -29,8 +35,16 @@ def run_api_gateway():
 def run_orchestrator():
     """Run the Orchestrator service."""
     return subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "orchestrator.main:app",
-         "--host", "0.0.0.0", "--port", "8001"],
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "orchestrator.main:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8001",
+        ],
         cwd=BACKEND_DIR,
         env={**os.environ, "PYTHONPATH": str(BACKEND_DIR)},
     )
@@ -73,9 +87,9 @@ def main():
 
         # Start backend services
         print("\n[2/3] Starting backend services...")
-        api_proc = run_api_gateway()
+        api_proc = run_api()
         processes.append(("api-gateway", api_proc))
-        print(f"  Started API Gateway on port 8000 (PID {api_proc.pid})")
+        print(f"  Started API on port 8000 (PID {api_proc.pid})")
 
         orch_proc = run_orchestrator()
         processes.append(("orchestrator", orch_proc))

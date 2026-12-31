@@ -1,7 +1,5 @@
 """Unit tests for ProveIt-SAST orchestrator and MCP safety."""
 
-import pytest
-import importlib
 from app.main import app
 from app.services.workflow import STATE_TRANSITIONS, VALID_STATES
 from fastapi.testclient import TestClient

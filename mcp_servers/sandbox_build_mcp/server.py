@@ -1,9 +1,10 @@
 """ProveIt-SAST sandbox-build-mcp - Docker Image Build MCP Server."""
 
-import json
-import structlog
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any
+
+import structlog
+
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("mcp.sandbox-build")
@@ -14,7 +15,7 @@ def create_sandbox_build_mcp() -> MCPServer:
     server = MCPServer(name="sandbox-build-mcp", port=8102)
 
     # Tool: resolve_build
-    async def resolve_build_handler(params: Dict[str, Any]) -> Dict[str, Any]:
+    async def resolve_build_handler(params: dict[str, Any]) -> dict[str, Any]:
         project_id = params.get("project_id")
         commit_sha = params.get("commit_sha")
 
@@ -25,7 +26,10 @@ def create_sandbox_build_mcp() -> MCPServer:
             "commit_sha": commit_sha,
             "dockerfile_path": None,
             "dockerfile_content": "FROM python:3.11-slim\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\n",
-            "buildpack_plan": {"builder": "heroku/python", "buildpacks": ["heroku/python"]},
+            "buildpack_plan": {
+                "builder": "heroku/python",
+                "buildpacks": ["heroku/python"],
+            },
             "message": "Build plan resolved",
         }
 
@@ -44,8 +48,8 @@ def create_sandbox_build_mcp() -> MCPServer:
     )
 
     # Tool: build_image
-    async def build_image_handler(params: Dict[str, Any]) -> Dict[str, Any]:
-        build_plan = params.get("build_plan", {})
+    async def build_image_handler(params: dict[str, Any]) -> dict[str, Any]:
+        _build_plan = params.get("build_plan", {})
         commit_sha = params.get("commit_sha")
         project_id = params.get("project_id")
 
@@ -67,7 +71,10 @@ def create_sandbox_build_mcp() -> MCPServer:
         input_schema={
             "type": "object",
             "properties": {
-                "build_plan": {"type": "object", "description": "Build plan from resolve_build"},
+                "build_plan": {
+                    "type": "object",
+                    "description": "Build plan from resolve_build",
+                },
                 "commit_sha": {"type": "string", "description": "Git commit SHA"},
                 "project_id": {"type": "string", "description": "Project ID"},
             },

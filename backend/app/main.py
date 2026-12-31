@@ -1,59 +1,70 @@
 """ProveIt-SAST API Gateway - Main FastAPI Application."""
 
-from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from typing import Any
+
+from app import auth
+from app.api import (
+    routes_alerts,
+    routes_analytics,
+    routes_evidence,
+    routes_mcp,
+    routes_orchestrator,
+    routes_projects,
+    routes_reports,
+    routes_scans,
+)
+from app.config import settings
+from app.database import connect_db, database, disconnect_db
+from app.logging import configure_logging, get_logger
+from app.middleware import (
+    RateLimitMiddleware,
+    RequestLoggingMiddleware,
+    SecurityHeadersMiddleware,
+)
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from contextlib import asynccontextmanager
-from typing import List, Dict, Any, Optional
-from uuid import UUID
-import asyncio
-import json
-import structlog
 
-from app.config import settings
-from app.database import connect_db, disconnect_db, database
-from app.logging import configure_logging, get_logger
-from app.middleware import RateLimitMiddleware, SecurityHeadersMiddleware, RequestLoggingMiddleware
-from app.supabase_client import get_supabase, supabase
-from app import schemas
-from app import auth
-from app.api import routes_projects
-from app.api import routes_scans
-from app.api import routes_alerts
-from app.api import routes_orchestrator
-from app.api import routes_evidence
-from app.api import routes_reports
-from app.api import routes_analytics
-from app.api import routes_mcp
+logger = get_logger("app")
 
-logger = get_logger("api_gateway")
 
 # WebSocket connection manager for real-time updates
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: List[WebSocket] = []
-        self.project_subscriptions: Dict[str, List[WebSocket]] = {}
+        self.active_connections: list[WebSocket] = []
+        self.project_subscriptions: dict[str, list[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, project_id: Optional[str] = None):
+    async def connect(self, websocket: WebSocket, project_id: str | None = None):
         await websocket.accept()
         self.active_connections.append(websocket)
         if project_id:
-            if project_id not in self.project_subscriptions:
-                self.project_subscriptions[project_id] = []
-            self.project_subscriptions[project_id].append(websocket)
-        logger.info("websocket_connected", project_id=project_id, total=len(self.active_connections))
+            self.project_subscriptions.setdefault(project_id, []).append(websocket)
+        logger.info(
+            "websocket_connected",
+            project_id=project_id,
+            total=len(self.active_connections),
+        )
 
-    def disconnect(self, websocket: WebSocket, project_id: Optional[str] = None):
+    def disconnect(self, websocket: WebSocket, project_id: str | None = None):
         if websocket in self.active_connections:
             self.active_connections.remove(websocket)
-        if project_id and project_id in self.project_subscriptions:
-            if websocket in self.project_subscriptions[project_id]:
-                self.project_subscriptions[project_id].remove(websocket)
-        logger.info("websocket_disconnected", project_id=project_id, total=len(self.active_connections))
+        if (
+            project_id
+            and project_id in self.project_subscriptions
+            and websocket in self.project_subscriptions[project_id]
+        ):
+            self.project_subscriptions[project_id].remove(websocket)
+        logger.info(
+            "websocket_disconnected",
+            project_id=project_id,
+            total=len(self.active_connections),
+        )
 
-    async def broadcast(self, message: Dict[str, Any], project_id: Optional[str] = None):
+    async def broadcast(self, message: dict[str, Any], project_id: str | None = None):
         if project_id and project_id in self.project_subscriptions:
             connections = self.project_subscriptions[project_id]
         else:
@@ -63,7 +74,7 @@ class ConnectionManager:
             message_str = json.dumps(message, default=str)
             await asyncio.gather(
                 *[conn.send_text(message_str) for conn in connections],
-                return_exceptions=True
+                return_exceptions=True,
             )
 
 
@@ -77,13 +88,15 @@ async def lifespan(app: FastAPI):
     try:
         await connect_db()
         logger.info("application_started", database="connected")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — DB connection failures at startup are non-fatal
         logger.warning("application_started", database="disconnected", error=str(e))
     yield
     try:
         await disconnect_db()
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 — DB disconnect failures at shutdown are non-fatal
+        logger.warning(
+            "application_shutdown", database="disconnect_failed", error=str(e)
+        )
     logger.info("application_shutdown")
 
 
@@ -125,6 +138,7 @@ app.add_middleware(RequestLoggingMiddleware)
 # Health Check
 # =============================================================================
 
+
 @app.get("/health", tags=["health"])
 async def health_check():
     """Health check endpoint."""
@@ -142,8 +156,7 @@ async def db_health_check():
     try:
         await database.execute("SELECT 1")
         return {"status": "healthy", "database": "connected"}
-    except Exception as e:
-        logger.error("db_health_failed", error=str(e))
+    except Exception:  # noqa: BLE001 — DB health check failures return 503
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database connection failed",
@@ -153,6 +166,7 @@ async def db_health_check():
 # =============================================================================
 # WebSocket Endpoint for Real-time Updates
 # =============================================================================
+
 
 @app.websocket("/ws/{project_id}")
 async def websocket_endpoint(websocket: WebSocket, project_id: str):
@@ -186,10 +200,14 @@ async def websocket_global(websocket: WebSocket):
 app.include_router(routes_projects.router, prefix="/api/v1/projects", tags=["projects"])
 app.include_router(routes_scans.router, prefix="/api/v1/scans", tags=["scans"])
 app.include_router(routes_alerts.router, prefix="/api/v1/alerts", tags=["alerts"])
-app.include_router(routes_orchestrator.router, prefix="/api/v1/orchestrator", tags=["orchestrator"])
+app.include_router(
+    routes_orchestrator.router, prefix="/api/v1/orchestrator", tags=["orchestrator"]
+)
 app.include_router(routes_evidence.router, prefix="/api/v1/evidence", tags=["evidence"])
 app.include_router(routes_reports.router, prefix="/api/v1/reports", tags=["reports"])
-app.include_router(routes_analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
+app.include_router(
+    routes_analytics.router, prefix="/api/v1/analytics", tags=["analytics"]
+)
 app.include_router(routes_mcp.router, prefix="/api/v1/mcp", tags=["mcp"])
 
 # Auth routes
@@ -199,6 +217,7 @@ app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
 # =============================================================================
 # Global Exception Handler
 # =============================================================================
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):

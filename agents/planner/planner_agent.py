@@ -1,7 +1,8 @@
 """ProveIt-SAST Planner Agent - prioritizes alerts and allocates budgets."""
 
-from typing import Dict, Any
-from agents.base_agent import BaseAgent, AgentResult
+from typing import Any
+
+from agents.base_agent import AgentResult, BaseAgent
 
 
 class PlannerAgent(BaseAgent):
@@ -17,11 +18,11 @@ You receive a list of normalized alerts with CWE classifications, raw severity, 
 
 Output must be valid JSON matching the expected schema. Never execute code or touch the sandbox."""
 
-    def __init__(self, mcp_servers: Dict[str, Any], token_budget: int = 2000, max_steps: int = 5):
+    def __init__(self, mcp_servers: dict[str, Any], token_budget: int = 2000, max_steps: int = 5):
         super().__init__("planner", mcp_servers, token_budget, max_steps)
         self.allowed_mcp_servers = []  # Read-only, no MCP access needed for alerts queue
 
-    async def execute(self, input_data: Dict[str, Any]) -> AgentResult:
+    async def execute(self, input_data: dict[str, Any]) -> AgentResult:
         alerts = input_data.get("alerts", [])
         cwe_severity_weights = {
             "CWE-79": 7,   # XSS
