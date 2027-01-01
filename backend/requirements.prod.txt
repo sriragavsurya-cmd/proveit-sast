@@ -6,7 +6,6 @@ pydantic==1.10.13
 
 # Database
 sqlalchemy==2.0.23
-asyncpg==0.29.0
 psycopg2-binary==2.9.9
 databases[postgresql]==0.9.0
 
